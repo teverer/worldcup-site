@@ -39,7 +39,7 @@ $missing = [];
 $knownPaths = [];
 foreach ($rows as $row) {
     $relativePath = (string) $row['file_path'];
-    if (!preg_match('~^(team|personal)/[A-Za-z0-9][A-Za-z0-9._-]*$~D', $relativePath)) {
+    if (!isValidWorkPath($relativePath)) {
         $missing[] = "{$relativePath} (invalid path)";
         continue;
     }
@@ -83,3 +83,18 @@ if ($missing !== []) {
 echo '[OK] Work records checked: ' . count($rows)
     . '; all referenced files exist'
     . ($orphanFiles === [] ? ".\n" : '; ' . count($orphanFiles) . " orphan file(s) warned.\n");
+
+function isValidWorkPath($filePath)
+{
+    if (!is_string($filePath)
+        || !preg_match('~^(team|personal)/([^/\\\\\x00-\x1F]+)$~uD', $filePath, $matches)) {
+        return false;
+    }
+
+    $fileName = $matches[2];
+    return $fileName !== '.'
+        && $fileName !== '..'
+        && $fileName[0] !== '.'
+        && trim($fileName, " .") !== ''
+        && !preg_match('~[<>:"|?*]|[. ]$~u', $fileName);
+}

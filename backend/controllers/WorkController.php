@@ -152,13 +152,46 @@ class WorkController extends TeamAdminController
         FileHelper::createDirectory($directory, 0775, true);
 
         $extension = strtolower($file->extension);
-        $name = date('YmdHis') . '-' . Yii::$app->security->generateRandomString(20) . '.' . $extension;
+        $baseName = $this->sanitizeFileBaseName($file->baseName);
+        $name = $this->availableFileName($directory, $folder, $baseName, $extension);
         $fullPath = $directory . DIRECTORY_SEPARATOR . $name;
         if (!$file->saveAs($fullPath, false)) {
             throw new \RuntimeException('Unable to store the uploaded work file.');
         }
 
         return $folder . '/' . $name;
+    }
+
+    protected function sanitizeFileBaseName($baseName)
+    {
+        $baseName = (string) $baseName;
+        $baseName = preg_replace('~[<>:"/\\\\|?*\x00-\x1F]~u', '-', $baseName);
+        $baseName = preg_replace('~\s+~u', ' ', $baseName);
+        $baseName = trim($baseName, " .");
+
+        if ($baseName === '') {
+            $baseName = 'work-' . date('YmdHis');
+        }
+        if (preg_match('~^(con|prn|aux|nul|com[1-9]|lpt[1-9])$~i', $baseName)) {
+            $baseName .= '-file';
+        }
+
+        return mb_substr($baseName, 0, 120, 'UTF-8');
+    }
+
+    protected function availableFileName($directory, $folder, $baseName, $extension)
+    {
+        $suffix = '';
+        $counter = 2;
+        while (true) {
+            $name = $baseName . $suffix . '.' . $extension;
+            $relativePath = $folder . '/' . $name;
+            if (!is_file($directory . DIRECTORY_SEPARATOR . $name)
+                && !Work::find()->where(['file_path' => $relativePath])->exists()) {
+                return $name;
+            }
+            $suffix = '-' . $counter++;
+        }
     }
 
     protected function deleteWorkFile($storedPath)

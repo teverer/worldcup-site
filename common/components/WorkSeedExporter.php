@@ -66,14 +66,12 @@ class WorkSeedExporter
      */
     public static function seedPath($filePath)
     {
-        if (!is_string($filePath)
-            || !preg_match('~^(team|personal)/[A-Za-z0-9][A-Za-z0-9._-]*$~D', $filePath)) {
+        if (!Work::isValidStoredPath($filePath)) {
             return null;
         }
 
-        [$folder, $fileName] = explode('/', $filePath, 2);
-        $baseName = pathinfo($fileName, PATHINFO_FILENAME);
-        return self::seedRoot() . DIRECTORY_SEPARATOR . $folder . DIRECTORY_SEPARATOR . $baseName . '.sql';
+        [$folder] = explode('/', $filePath, 2);
+        return self::seedRoot() . DIRECTORY_SEPARATOR . $folder . DIRECTORY_SEPARATOR . sha1($filePath) . '.sql';
     }
 
     /**
