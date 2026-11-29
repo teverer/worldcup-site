@@ -7,7 +7,7 @@
 ## 技术栈
 
 - PHP 8.2
-- MySQL 8.0
+- MySQL 8.0（MariaDB 10.4+ 也可运行）
 - Yii2 advanced 2.0.32
 
 ## 目录结构

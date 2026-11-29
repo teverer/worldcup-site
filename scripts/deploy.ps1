@@ -331,6 +331,13 @@ function Invoke-DatabaseHelper([string]$Php, [string]$Action, [switch]$Reset) {
     if ($exitCode -ne 0 -or -not [bool]$data.ok) {
         throw [string]$data.error
     }
+    if ($null -ne $data.warnings) {
+        foreach ($warning in @($data.warnings)) {
+            if (-not [string]::IsNullOrWhiteSpace([string]$warning)) {
+                Write-Warn ([string]$warning)
+            }
+        }
+    }
     return $data
 }
 
@@ -801,7 +808,7 @@ function Invoke-Doctor([string]$Php) {
     if (Test-Path -LiteralPath $configPath -PathType Leaf) {
         try {
             $status = Invoke-DatabaseHelper $Php 'status'
-            Write-Ok ("MySQL {0}; database {1}; {2} tables" -f `
+            Write-Ok ("Database {0}; database {1}; {2} tables" -f `
                 $status.serverVersion, $status.database, $status.tableCount)
             if ([string]$status.username -eq 'root') {
                 Write-Warn 'Database uses root; this is acceptable only for local coursework.'

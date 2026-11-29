@@ -30,16 +30,20 @@ $requiredTables = [
 try {
     $settings = loadSettings($root);
     $server = connect($settings, false);
-    assertMysqlVersion($server);
+    $serverWarnings = [];
+    $versionWarning = assertMysqlVersion($server);
+    if ($versionWarning !== null) {
+        $serverWarnings[] = $versionWarning;
+    }
 
     if ($action === 'status') {
         $status = inspectDatabase($server, $settings, $requiredTables);
-        respond(['ok' => true] + $status);
+        respond(['ok' => true, 'warnings' => $serverWarnings] + $status);
     }
 
     if ($action === 'install') {
         $result = installDatabase($root, $server, $settings, $requiredTables, $allowReset);
-        respond(['ok' => true] + $result);
+        respond(['ok' => true, 'warnings' => $serverWarnings] + $result);
     }
 
     throw new RuntimeException("Unknown action: {$action}");
@@ -137,16 +141,31 @@ function connect(array $settings, $includeDatabase)
     ]);
 }
 
+/**
+ * 检查数据库版本。
+ *
+ * MySQL 8.0.16+ 是课程验证过的目标环境；MariaDB 10.4+（XAMPP 常见）也允许运行，
+ * 但会通过返回的警告提示未按 MySQL 8 验证。
+ *
+ * @return string|null 需要提示用户的警告
+ */
 function assertMysqlVersion(PDO $server)
 {
     $version = (string) $server->query('SELECT VERSION()')->fetchColumn();
     if (stripos($version, 'mariadb') !== false) {
-        throw new RuntimeException("MySQL 8.0.16 or newer is required; MariaDB was detected: {$version}");
+        // 部分 MariaDB 会返回 5.5.5-10.4.x-MariaDB 的兼容前缀，取最后一个版本号。
+        preg_match_all('/(\d+\.\d+\.\d+)/', $version, $matches);
+        $mariadbVersion = $matches[1] !== [] ? end($matches[1]) : '';
+        if ($mariadbVersion === '' || version_compare($mariadbVersion, '10.4.0', '<')) {
+            throw new RuntimeException("MariaDB 10.4 or newer is required; server version: {$version}");
+        }
+        return "MariaDB detected ({$version}); continuing, but MySQL 8.0.16+ is the tested target.";
     }
     if (!preg_match('/^(\d+\.\d+\.\d+)/', $version, $matches)
         || version_compare($matches[1], '8.0.16', '<')) {
         throw new RuntimeException("MySQL 8.0.16 or newer is required; server version: {$version}");
     }
+    return null;
 }
 
 function databaseExists(PDO $server, $database)
@@ -218,6 +237,9 @@ function installDatabase($root, PDO $server, array $settings, array $requiredTab
             'data/real_worldcup_2026.sql',
             'data/module1_team_data.sql',
             'data/player_name_zh.sql',
+            'data/real_worldcup_2026_extras.sql',
+            'data/player_name_zh_2026.sql',
+            'data/demo_news_comments.sql',
         ] as $relativePath) {
             importSqlFile($root . '/' . $relativePath, $database, $settings['database']);
         }
