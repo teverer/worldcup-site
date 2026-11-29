@@ -83,42 +83,6 @@ function Find-PhpExecutable {
         Add-PathCandidate $candidates $_.Source
     }
 
-    $programFiles = [Environment]::GetFolderPath('ProgramFiles')
-    $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
-    $localPrograms = Join-Path $env:LOCALAPPDATA 'Programs'
-    foreach ($path in @(
-        (Join-Path $programFiles 'PHP\php.exe'),
-        (Join-Path $programFilesX86 'PHP\php.exe'),
-        (Join-Path $localPrograms 'php\php.exe'),
-        'C:\php\php.exe',
-        'D:\php\php.exe',
-        'C:\xampp\php\php.exe',
-        'D:\xampp\php\php.exe',
-        'E:\xampp\php\php.exe'
-    )) {
-        Add-PathCandidate $candidates $path
-    }
-
-    foreach ($root in @(
-        'C:\tools',
-        'D:\tools',
-        'D:\vscode101\tools',
-        'C:\laragon\bin\php',
-        'D:\laragon\bin\php',
-        'C:\wamp64\bin\php',
-        'D:\wamp64\bin\php'
-    )) {
-        Add-PathCandidate $candidates (Join-Path $root 'php.exe')
-        if (Test-Path -LiteralPath $root -PathType Container) {
-            Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                Add-PathCandidate $candidates (Join-Path $_.FullName 'php.exe')
-                Get-ChildItem -LiteralPath $_.FullName -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                    Add-PathCandidate $candidates (Join-Path $_.FullName 'php.exe')
-                }
-            }
-        }
-    }
-
     $compatible = foreach ($candidate in $candidates) {
         $version = Get-PhpVersion $candidate
         if ($null -ne $version -and $version -ge [version]'8.2.0') {

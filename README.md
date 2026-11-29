@@ -36,9 +36,39 @@
 
 ## 本地运行
 
-### 推荐：Windows 一键部署
+### 方式一：XAMPP Apache
 
-一键部署程序仅支持 Windows 10/11。它会自动检查 PHP 和扩展、连接 MySQL、初始化数据库、导入作业、寻找空闲端口并验证页面：
+将 `frontend/web` 和 `backend/web` 配置为 Apache 站点根目录或虚拟主机。启动 XAMPP 的 Apache 与 MySQL 后，通过配置的地址访问前后台。
+
+### 方式二：PHP 内置服务器
+
+在项目根目录初始化缺失的本地配置：
+
+```bash
+php init --env=Development --overwrite=n
+```
+
+修改 `common/config/main-local.php` 中的数据库连接：
+
+```php
+'dsn' => 'mysql:host=localhost;dbname=worldcup',
+'username' => '你的用户名',
+'password' => '你的密码',
+```
+
+在项目根目录分别打开两个终端，启动前台与后台：
+
+```bash
+php yii serve --port=8080 --docroot=frontend/web
+php yii serve --port=8081 --docroot=backend/web
+```
+
+- 前台：<http://localhost:8080>
+- 后台：<http://localhost:8081>
+
+### 方式三：Windows 一键部署
+
+前面两种手动方式仍然保留。一键部署是 Windows 10/11 下的可选替代方案，会额外完成环境检查、数据库初始化、作业种子导入、端口选择和页面健康检查：
 
 ```powershell
 .\deploy.bat
@@ -52,31 +82,7 @@
 .\deploy.bat stop
 ```
 
-完整说明见 [部署文档](docs/delivery/部署文档.md)。
-
-### 手动启动
-
-在项目根目录分别启动前台与后台：
-
-```bash
-php yii serve --port=8080 --docroot=frontend/web
-php yii serve --port=8081 --docroot=backend/web
-```
-
-- 前台：<http://localhost:8080>
-- 后台：<http://localhost:8081>
-
-```bash
-php init --env=Development --overwrite=n
-```
-
-初始化后修改 `common/config/main-local.php` 中的数据库连接：
-
-```php
-'dsn' => 'mysql:host=localhost;dbname=worldcup',
-'username' => '你的用户名',
-'password' => '你的密码',
-```
+其中 `deploy.bat` 只负责接收双击或命令行参数并调用 `scripts/deploy.ps1`；主要部署逻辑集中在 PowerShell 文件中，便于处理密码输入、端口检测、进程管理和错误日志。完整说明见 [部署文档](docs/delivery/部署文档.md)。
 
 ## 数据库初始化
 
