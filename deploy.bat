@@ -49,6 +49,21 @@ if /I "%~1"=="--check" (
     exit /b 0
 )
 
+if /I "%~1"=="--start" (
+    if not exist "frontend\config\main-local.php" (
+        echo [ERROR] Local configuration is missing. Run deploy.bat without arguments for the first deployment.
+        pause
+        exit /b 1
+    )
+    "%PHP_EXE%" tools/apply-db-config.php --check
+    if errorlevel 1 (
+        echo [ERROR] Database configuration is invalid.
+        pause
+        exit /b 1
+    )
+    goto :start_servers
+)
+
 if not exist "frontend\config\main-local.php" (
     echo [2/7] Initialize Yii Development configuration
     "%PHP_EXE%" init --env=Development --overwrite=All
@@ -127,6 +142,7 @@ if errorlevel 1 goto :failed
 "%PHP_EXE%" tools/check-work-files.php
 if errorlevel 1 goto :failed
 
+:start_servers
 echo [7/7] Start frontend and backend servers
 start "WorldCup Frontend :8080" cmd /k ""%PHP_EXE%" yii serve --port=8080 --docroot=frontend/web"
 start "WorldCup Backend :8081" cmd /k ""%PHP_EXE%" yii serve --port=8081 --docroot=backend/web"
