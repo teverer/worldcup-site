@@ -17,16 +17,16 @@
 
 | # | 交付物 | 当前底稿 | 状态 |
 |---|---|---|---|
-| 1 | 需求文档 | [需求文档](delivery/需求文档.md) | 底稿完成 |
-| 2 | 设计文档 | [功能清单与数据库表设计](delivery/功能清单与数据库表设计.md) · [数据库表详细设计](delivery/数据库表详细设计.md) | 第 3 版完成（2026-11-29）：主文档 + 字段级配套 |
+| 1 | 需求文档 | [需求文档](delivery/需求文档.md) · [提交 PDF](<../data/team/国足世界杯夺冠队_需求文档(2411353_2411966_2412267_2413745).pdf>) | 已完成（2026-11-29） |
+| 2 | 设计文档 | [功能清单与数据库表设计](delivery/功能清单与数据库表设计.md) · [数据库表详细设计](delivery/数据库表详细设计.md) | 第 3 版完成（2026-11-29）：主文档 + 字段级配套；PDF 暂未放入 `data/team/` |
 | 3 | 实现文档 | [实现文档](delivery/实现文档.md) · [最终 PDF](<delivery/国足世界杯夺冠队_实现文档(2411353_2411966_2412267_2413745).pdf>) · [TeX 源文件](delivery/实现文档.tex) | 已完成（2026-11-29） |
 | 4 | 用户手册 | [用户手册](delivery/用户手册.md) · [Word 版](delivery/用户手册.docx) · [最终 PDF](<delivery/国足世界杯夺冠队_用户手册(2411353_2411966_2412267_2413745).pdf>) · [TeX 源文件](delivery/用户手册.tex) | 已完成图文版（36 张截图） |
-| 5 | 部署文档 | [部署文档](delivery/部署文档.md) | 已完成（含 `deploy.bat` / `scripts/deploy.ps1`） |
-| 6 | 项目展示 PPT | 仓库根目录 `worldcup01.pptx`（未纳入版本控制） | 已有成品，待归档 |
+| 5 | 部署文档 | [部署文档](delivery/部署文档.md) · [提交 PDF](<../data/team/国足世界杯夺冠队_部署文档(2411353_2411966_2412267_2413745).pdf>) | 已完成（含 `deploy.bat` / `scripts/deploy.ps1`） |
+| 6 | 项目展示 PPT | [提交 PPT](<../data/team/国足世界杯夺冠队_项目展示PPT(2411353_2411966_2412267_2413745).pptx>) | 已归档到 `data/team/`（2026-11-29） |
 
-> 最终 PDF 已放在 `delivery/`。如果还要在网站「关于本站 → 课程文档下载」提供下载，需要在后台「团队主页 → 作业文件」上传。
+> 按课程要求，团队作业 PDF/PPT 的提交副本统一放在 `data/team/`，并已登记到网站「关于本站 → 课程文档下载」。`delivery/` 保留源稿和导出件；设计文档本次暂未放入 `data/team/`。
 >
-> 用户手册截图源文件在 [delivery/images/user-manual/](delivery/images/user-manual/)，按章节编号；`.md` 是源稿，`.docx`、`.tex` 和 PDF 分别由 `tools/build_user_manual.py`、`tools/build_user_manual_tex.py`、`tools/build_user_manual_latex_pdf.ps1` 生成，实现文档 PDF 由 `tools/build_implementation_pdf.ps1` 生成。
+> 需求文档、部署文档的 PDF 可用 `tools/build_markdown_pdf.py` 从同名 Markdown 生成。用户手册截图源文件在 [delivery/images/user-manual/](delivery/images/user-manual/)，按章节编号；`.md` 是源稿，`.docx`、`.tex` 和 PDF 分别由 `tools/build_user_manual.py`、`tools/build_user_manual_tex.py`、`tools/build_user_manual_latex_pdf.ps1` 生成，实现文档 PDF 由 `tools/build_implementation_pdf.ps1` 生成。
 
 ---
 
