@@ -36,13 +36,25 @@
 
 ## 本地运行
 
-二选一：
+### 推荐：Windows 一键部署
 
-### 方式一：XAMPP Apache
+一键部署程序仅支持 Windows 10/11。它会自动检查 PHP 和扩展、连接 MySQL、初始化数据库、导入作业、寻找空闲端口并验证页面：
 
-将 `frontend/web` 和 `backend/web` 配置为 Apache 站点根目录（或虚拟主机），启动 XAMPP 的 Apache 与 MySQL 后，通过浏览器访问对应地址。
+```powershell
+.\deploy.bat
+```
 
-### 方式二：PHP 内置服务器
+常用命令：
+
+```powershell
+.\deploy.bat doctor
+.\deploy.bat status
+.\deploy.bat stop
+```
+
+完整说明见 [部署文档](docs/delivery/部署文档.md)。
+
+### 手动启动
 
 在项目根目录分别启动前台与后台：
 
@@ -54,15 +66,11 @@ php yii serve --port=8081 --docroot=backend/web
 - 前台：<http://localhost:8080>
 - 后台：<http://localhost:8081>
 
-### 队友首次配置
-
-clone 项目后，先初始化环境配置：
-
 ```bash
-php init --env=Development --overwrite=All
+php init --env=Development --overwrite=n
 ```
 
-然后修改 `common/config/main-local.php` 中的数据库连接，把用户名、密码改成自己本机的 MySQL 账号密码：
+初始化后修改 `common/config/main-local.php` 中的数据库连接：
 
 ```php
 'dsn' => 'mysql:host=localhost;dbname=worldcup',
@@ -71,6 +79,8 @@ php init --env=Development --overwrite=All
 ```
 
 ## 数据库初始化
+
+一键部署会自动完成以下步骤；仅在手动部署时执行：
 
 先创建 `worldcup` 数据库，再导入建库建表脚本：
 
