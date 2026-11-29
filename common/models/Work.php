@@ -1,7 +1,7 @@
 <?php
 /**
  * Team: 国足世界杯夺冠队
- * Coding by 李佳婕 2413745, 20261122
+ * Coding by 李佳婕 2413745, 20261129
  * 模块:框架与团队主页 —— 作业文件模型与安全路径解析。
  */
 
@@ -124,8 +124,7 @@ class Work extends ActiveRecord
      */
     public function resolveFilePath()
     {
-        if (!is_string($this->file_path)
-            || !preg_match('~^(team|personal)/[A-Za-z0-9][A-Za-z0-9._-]*$~D', $this->file_path)) {
+        if (!self::isValidStoredPath($this->file_path)) {
             return null;
         }
 
@@ -140,8 +139,7 @@ class Work extends ActiveRecord
 
     public function downloadName()
     {
-        if (!is_string($this->file_path)
-            || !preg_match('~^(team|personal)/[A-Za-z0-9][A-Za-z0-9._-]*$~D', $this->file_path)) {
+        if (!self::isValidStoredPath($this->file_path)) {
             return 'work-download';
         }
 
@@ -149,6 +147,24 @@ class Work extends ActiveRecord
         $base = preg_replace('/[\\\\\\/:*?"<>|\\x00-\\x1F]+/u', '-', trim($this->title));
         $base = $base !== '' ? $base : 'work-download';
         return $extension !== '' ? $base . '.' . $extension : $base;
+    }
+
+    /**
+     * 作业路径只允许一级 team/personal 文件夹和安全的文件名，支持中文。
+     */
+    public static function isValidStoredPath($filePath)
+    {
+        if (!is_string($filePath)
+            || !preg_match('~^(team|personal)/([^/\\\\\x00-\x1F]+)$~uD', $filePath, $matches)) {
+            return false;
+        }
+
+        $fileName = $matches[2];
+        return $fileName !== '.'
+            && $fileName !== '..'
+            && $fileName[0] !== '.'
+            && trim($fileName, " .") !== ''
+            && !preg_match('~[<>:"|?*]|[. ]$~u', $fileName);
     }
 
     public function fileSize()

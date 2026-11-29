@@ -46,6 +46,10 @@ phpunit.phar
 Thumbs.db
 *.zip
 
+# 作业交付物需要随仓库分发
+!/data/team/*.zip
+!/data/personal/*.zip
+
 # 本地备份与截图
 /runtime/
 
