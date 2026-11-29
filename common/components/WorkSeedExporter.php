@@ -89,11 +89,14 @@ class WorkSeedExporter
             $createdAt = date('Y-m-d H:i:s');
         }
 
+        $description = $record['description'] ?? null;
         $values = [
             'title' => $db->quoteValue((string) ($record['title'] ?? '')),
             'type' => $db->quoteValue((string) ($record['type'] ?? Work::TYPE_TEAM)),
             'file_path' => $db->quoteValue($filePath),
-            'description' => $db->quoteValue($record['description'] ?? null),
+            'description' => $description === null || trim((string) $description) === ''
+                ? 'NULL'
+                : $db->quoteValue((string) $description),
             'create_time' => $db->quoteValue($createdAt),
         ];
 
