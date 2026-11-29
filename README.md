@@ -110,6 +110,16 @@ php tests/module4/run.php
 
 HTTP 冒烟测试的环境变量和启动条件见 `tests/module4/http_smoke.py` 顶部说明。
 
+## 作业文件交付
+
+后台新增、修改或删除作业后，项目会同步维护 `data/work_seeds/` 下的数据库种子。实际作业文件保留上传时的文件名，同名文件自动追加 `-2`、`-3`。提交 GitHub 时，实际作业文件和对应的 `.sql` 必须一起提交，其他成员重新部署后才能看到并下载作业。
+
+功能上线前已经上传的历史作业可一次性补导出：
+
+```powershell
+php yii work-seed/export
+```
+
 ## 队内约定
 
 - 数据库中的比赛表统一命名为 `game`，不要使用 `match`。
