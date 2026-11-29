@@ -24,7 +24,7 @@ $this->params['breadcrumbs'][] = $this->title;
 $this->registerCssFile('@web/css/team-info.css');
 
 $hasWorks = $teamWorks !== [] || $personalWorks !== [];
-$sourceDocUrl = 'https://github.com/teverer/worldcup-site/blob/dev/docs/数据来源说明.md';
+$sourceDocUrl = 'https://github.com/teverer/worldcup-site/blob/main/docs/数据来源说明.md';
 
 $renderWorks = static function (array $items) {
     if ($items === []) {
@@ -165,7 +165,7 @@ $renderWorks = static function (array $items) {
             <p class="about-docs-note">
                 六份课程文档仍在整理：需求、设计、实现、用户手册、部署、展示 PPT。
                 底稿在
-                <?= Html::a('GitHub 仓库 docs/ 目录', 'https://github.com/teverer/worldcup-site/tree/dev/docs', [
+                <?= Html::a('GitHub 仓库 docs/ 目录', 'https://github.com/teverer/worldcup-site/tree/main/docs', [
                     'target' => '_blank',
                     'rel' => 'noopener noreferrer',
                 ]) ?>，最终 PDF 会在这里提供下载。
