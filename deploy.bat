@@ -117,7 +117,7 @@ if exist "data\work_seeds" (
         set /a WORK_SEED_COUNT+=1
     )
 )
-echo [INFO] Work seed files imported: %WORK_SEED_COUNT%
+echo [INFO] Work seed files imported: !WORK_SEED_COUNT!
 
 echo [6/7] Write local database config and run checks
 "%PHP_EXE%" tools/apply-db-config.php
