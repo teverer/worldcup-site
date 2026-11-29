@@ -1,1 +1,2 @@
 *.bat text eol=crlf
+data/work_seeds/**/*.sql text eol=lf
