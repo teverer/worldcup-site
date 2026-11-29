@@ -59,8 +59,8 @@ php init --env=Development --overwrite=n
 在项目根目录分别打开两个终端，启动前台与后台：
 
 ```bash
-php yii serve --port=8080 --docroot=frontend/web
-php yii serve --port=8081 --docroot=backend/web
+php -d upload_max_filesize=20M -d post_max_size=24M -S localhost:8080 -t frontend/web
+php -d upload_max_filesize=20M -d post_max_size=24M -S localhost:8081 -t backend/web
 ```
 
 - 前台：<http://localhost:8080>
@@ -83,6 +83,17 @@ php yii serve --port=8081 --docroot=backend/web
 ```
 
 其中 `deploy.bat` 只负责接收双击或命令行参数并调用 `scripts/deploy.ps1`；主要部署逻辑集中在 PowerShell 文件中，便于处理密码输入、端口检测、进程管理和错误日志。完整说明见 [部署文档](docs/delivery/部署文档.md)。
+
+建议按以下顺序验收：
+
+```powershell
+.\deploy.bat doctor
+.\deploy.bat auto
+.\deploy.bat status
+.\deploy.bat stop
+```
+
+只有前后台页面内容和错误日志检查都通过时，程序才会显示部署成功。
 
 ## 数据库初始化
 

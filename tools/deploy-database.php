@@ -176,6 +176,7 @@ function inspectDatabase(PDO $server, array $settings, array $requiredTables)
         'host' => $settings['host'],
         'port' => (int) $settings['port'],
         'database' => $settings['database'],
+        'username' => $settings['username'],
         'databaseExists' => $exists,
         'schemaReady' => $missingTables === [],
         'tableCount' => count($tables),

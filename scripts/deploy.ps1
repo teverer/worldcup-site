@@ -488,11 +488,20 @@ function Prepare-Database([string]$Php, [string]$Operation) {
         }
     }
 
+    if ([string]$status.username -eq 'root') {
+        Write-Warn 'Using MySQL root for a local course demo. Use a restricted database account for shared environments.'
+    }
+
     if ($Operation -eq 'doctor') {
         return $status
     }
 
     if ($Operation -eq 'reset') {
+        Write-Warn ("Reset target: {0}@{1}:{2}/{3}" -f `
+            $status.username, $status.host, $status.port, $status.database)
+        Write-Warn 'No automatic SQL backup is created. Back up important data before continuing.'
+        $backupHint = Join-Path $StateDirectory ('before-reset-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.sql')
+        Write-Host "Suggested backup file if you use mysqldump: $backupHint"
         if (-not $ConfirmReset) {
             if ($NonInteractive) {
                 throw 'Reset requires -ConfirmReset in non-interactive mode.'
@@ -548,6 +557,36 @@ function Test-HttpEndpoint([string]$Url) {
     } catch {
         return $false
     }
+}
+
+function Test-HttpContent([string]$Url, [string[]]$ExpectedText) {
+    try {
+        $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 6 -MaximumRedirection 5
+        if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 400) {
+            return $false
+        }
+        foreach ($text in $ExpectedText) {
+            if (-not $response.Content.Contains($text)) {
+                return $false
+            }
+        }
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+function Test-ServerLogsForFatalError {
+    foreach ($log in @('frontend.err.log', 'backend.err.log')) {
+        $path = Join-Path $StateDirectory $log
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            $content = Get-Content -LiteralPath $path -Raw -ErrorAction SilentlyContinue
+            if ($content -match '(?i)Fatal error|Uncaught|PHP Parse error') {
+                return $false
+            }
+        }
+    }
+    return $true
 }
 
 function Wait-HttpEndpoint([string]$Url, [int]$TimeoutSeconds = 30) {
@@ -729,11 +768,26 @@ function Start-App([string]$Php) {
         Show-LogTail
         throw 'Servers started but the pages did not become healthy.'
     }
+    if (-not (Test-HttpContent "$frontendUrl/" @('site-brand-name'))) {
+        Stop-App
+        Show-LogTail
+        throw 'Frontend returned a response but did not contain the expected site title.'
+    }
+    if (-not (Test-HttpContent $backendUrl @('backend-login', 'login-form'))) {
+        Stop-App
+        Show-LogTail
+        throw 'Backend route /site/login did not return the expected login form.'
+    }
+    if (-not (Test-ServerLogsForFatalError)) {
+        Stop-App
+        Show-LogTail
+        throw 'A fatal PHP error was written to the server error log.'
+    }
 
     Write-Ok 'Deployment completed and both pages returned HTTP success'
     Write-Host "Frontend: $frontendUrl/"
     Write-Host "Backend:  $backendUrl"
-    Write-Host 'Admin:    admin / admin123 (change before public use)'
+    Write-Host 'Demo admin: admin / admin123 (course demo only)'
     Write-Host "Logs:     $StateDirectory"
 }
 
@@ -749,6 +803,9 @@ function Invoke-Doctor([string]$Php) {
             $status = Invoke-DatabaseHelper $Php 'status'
             Write-Ok ("MySQL {0}; database {1}; {2} tables" -f `
                 $status.serverVersion, $status.database, $status.tableCount)
+            if ([string]$status.username -eq 'root') {
+                Write-Warn 'Database uses root; this is acceptable only for local coursework.'
+            }
             Check-WorkFiles $Php
         } catch {
             Show-MysqlServices
