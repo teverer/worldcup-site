@@ -63,11 +63,28 @@ function Get-PhpVersion([string]$Php) {
         return $null
     }
     $text = (($raw | ForEach-Object { [string]$_ }) -join '').Trim()
+    if ($text -match '(?i)(alpha|beta|rc|dev|snapshot)') {
+        return $null
+    }
     try {
         return [version]($text -replace '-.*$', '')
     } catch {
         return $null
     }
+}
+
+function Convert-IniSizeToBytes([string]$Value) {
+    $text = $Value.Trim()
+    if ($text -match '^(\d+)\s*([KMG]?)$') {
+        $number = [double]$matches[1]
+        switch ($matches[2].ToUpperInvariant()) {
+            'K' { return $number * 1KB }
+            'M' { return $number * 1MB }
+            'G' { return $number * 1GB }
+            default { return $number }
+        }
+    }
+    return 0
 }
 
 function Find-PhpExecutable {
@@ -129,9 +146,13 @@ function Get-PhpExtensionStatus([string]$Php) {
 }
 
 function Assert-PhpEnvironment([string]$Php) {
-    $version = Get-PhpVersion $Php
-    if ($null -eq $version -or $version -lt [version]'8.2.0') {
-        throw "PHP 8.2 or newer is required. Found: $version"
+    $versionText = ((& $Php -r 'echo PHP_VERSION;' 2>$null) | ForEach-Object { [string]$_ }) -join ''
+    $versionIdRaw = ((& $Php -r 'echo PHP_VERSION_ID;' 2>$null) | ForEach-Object { [string]$_ }) -join ''
+    if ($versionText -match '(?i)(alpha|beta|rc|dev|snapshot)') {
+        throw "A stable PHP release is required. Found pre-release version: $versionText"
+    }
+    if (-not ($versionIdRaw -match '^\d+$') -or [int]$versionIdRaw -lt 80200) {
+        throw "PHP 8.2 or newer is required. Found: $versionText"
     }
 
     $extensions = Get-PhpExtensionStatus $Php
@@ -144,7 +165,22 @@ function Assert-PhpEnvironment([string]$Php) {
     if ($missing.Count -gt 0) {
         throw ('Missing PHP extension(s): ' + ($missing -join ', '))
     }
-    Write-Ok "PHP $version"
+
+    $limitCode = "echo ini_get('upload_max_filesize'), '|', ini_get('post_max_size');"
+    $limits = ((& $Php -r $limitCode) | ForEach-Object { [string]$_ }) -join ''
+    $limitParts = $limits.Split('|')
+    if ($limitParts.Count -ne 2) {
+        throw 'Unable to inspect PHP upload limits.'
+    }
+    $minimumBytes = 20MB
+    $uploadBytes = Convert-IniSizeToBytes $limitParts[0]
+    $postBytes = Convert-IniSizeToBytes $limitParts[1]
+    if ($uploadBytes -lt $minimumBytes -or $postBytes -lt $minimumBytes) {
+        Write-Warn ("Global PHP upload limits are low: upload_max_filesize={0}, post_max_size={1}. The deployment launcher will override them for its built-in servers." -f `
+            $limitParts[0], $limitParts[1])
+    }
+
+    Write-Ok "PHP $versionText; upload_max_filesize=$($limitParts[0]); post_max_size=$($limitParts[1])"
 }
 
 function Ensure-Vendor {
@@ -168,6 +204,22 @@ function Ensure-Vendor {
     }
 
     throw 'vendor/autoload.php is missing and Composer is not available.'
+}
+
+function Assert-DeploymentFiles {
+    $required = @(
+        'tools\deploy-database.php',
+        'tools\apply-db-config.php',
+        'tools\apply-runtime-config.php',
+        'tools\check-work-files.php'
+    )
+    foreach ($relativePath in $required) {
+        $path = Join-Path $ProjectRoot $relativePath
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            throw "Missing required deployment file: $relativePath"
+        }
+    }
+    Write-Ok 'Required deployment tools are present'
 }
 
 function Test-DirectoryWritable([string]$Directory) {
@@ -531,6 +583,21 @@ function Stop-ProcessTree([int]$ProcessId) {
     Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
 }
 
+function Test-ManagedProcess($State, [string]$Kind) {
+    $processId = [int]$State."${Kind}Pid"
+    $port = [int]$State."${Kind}Port"
+    $docroot = if ($Kind -eq 'frontend') { 'frontend/web' } else { 'backend/web' }
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+    if ($null -eq $process -or $process.Name -ne 'php.exe') {
+        return $false
+    }
+    $command = [string]$process.CommandLine
+    return $command.Contains('-S') `
+        -and $command.Contains("localhost:$port") `
+        -and $command.Contains($docroot) `
+        -and $command.Contains([string]$State.phpPath)
+}
+
 function Stop-App {
     $state = Get-State
     if ($null -eq $state) {
@@ -538,8 +605,16 @@ function Stop-App {
         return
     }
 
-    Stop-ProcessTree ([int]$state.frontendPid)
-    Stop-ProcessTree ([int]$state.backendPid)
+    if (Test-ManagedProcess $state 'frontend') {
+        Stop-ProcessTree ([int]$state.frontendPid)
+    } else {
+        Write-Warn 'Frontend PID does not match the recorded project command; it was not stopped.'
+    }
+    if (Test-ManagedProcess $state 'backend') {
+        Stop-ProcessTree ([int]$state.backendPid)
+    } else {
+        Write-Warn 'Backend PID does not match the recorded project command; it was not stopped.'
+    }
     Remove-Item -LiteralPath $StatePath -Force -ErrorAction SilentlyContinue
     Write-Ok 'Frontend and backend servers stopped'
 }
@@ -613,11 +688,21 @@ function Start-App([string]$Php) {
     $backend = $null
     try {
         $frontend = Start-Process -FilePath $Php `
-            -ArgumentList @('yii', 'serve', "--port=$actualFrontendPort", '--docroot=frontend/web') `
+            -ArgumentList @(
+                '-d', 'upload_max_filesize=20M',
+                '-d', 'post_max_size=24M',
+                '-S', "localhost:$actualFrontendPort",
+                '-t', 'frontend/web'
+            ) `
             -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput $frontOutput -RedirectStandardError $frontError
         $backend = Start-Process -FilePath $Php `
-            -ArgumentList @('yii', 'serve', "--port=$actualBackendPort", '--docroot=backend/web') `
+            -ArgumentList @(
+                '-d', 'upload_max_filesize=20M',
+                '-d', 'post_max_size=24M',
+                '-S', "localhost:$actualBackendPort",
+                '-t', 'backend/web'
+            ) `
             -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput $backOutput -RedirectStandardError $backError
     } catch {
@@ -634,6 +719,8 @@ function Start-App([string]$Php) {
         frontendUrl = "$frontendUrl/"
         backendUrl = $backendUrl
         startedAt = (Get-Date).ToString('o')
+        phpPath = $Php
+        projectRoot = $ProjectRoot
     }
     $state | ConvertTo-Json | Set-Content -LiteralPath $StatePath -Encoding UTF8
 
@@ -653,6 +740,7 @@ function Start-App([string]$Php) {
 function Invoke-Doctor([string]$Php) {
     Assert-PhpEnvironment $Php
     Ensure-Vendor
+    Assert-DeploymentFiles
     Ensure-WritableDirectories
 
     $configPath = Join-Path $ProjectRoot 'common\config\main-local.php'
@@ -713,6 +801,7 @@ try {
 
     Assert-PhpEnvironment $PhpPath
     Ensure-Vendor
+    Assert-DeploymentFiles
     Ensure-WritableDirectories
 
     Ensure-YiiInitialized $PhpPath
@@ -723,6 +812,10 @@ try {
     }
 
     $null = Prepare-Database $PhpPath $normalized
+    if ($normalized -eq 'install') {
+        Write-Ok 'Installation completed; servers were not started.'
+        exit 0
+    }
     Start-App $PhpPath
     exit 0
 } catch {
