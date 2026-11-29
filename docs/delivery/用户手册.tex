@@ -234,7 +234,7 @@ http://localhost:8081/site/login
 
 \manualimage{images/user-manual/01-前台首页.png}{图 1：世界杯前台首页和历届世界杯记分牌墙。}
 
-\section{浏览届次和淘汰赛}
+\section{浏览届次、小组赛、淘汰赛与统计}
 
 \subsection{届次详情}
 
@@ -259,6 +259,14 @@ http://localhost:8081/site/login
 
 \manualimage{images/user-manual/02-届次详情.png}{图 2：2022 年卡塔尔世界杯届次详情。}
 
+\subsection{小组赛}
+
+在届次详情中选择“小组赛”，页面会按小组展示积分榜。每个小组卡片列出球队、已赛场次、胜平负、净胜球和积分，并用左侧色线标出小组前两名。小组积分的胜场分值按照届次规则计算，1986、1990 年为 2 分，1994 年及以后为 3 分。
+
+小组积分榜用于确认各队的小组排名和出线情况；需要继续查看比赛详情时，可以点击卡片下方的“查看小组赛全部比赛”进入已按阶段筛选的比赛列表。
+
+\manualimage{images/user-manual/02a-小组赛积分榜.png}{图 3：2022 年卡塔尔世界杯小组积分榜。}
+
 \subsection{淘汰赛}
 
 在届次详情中选择“淘汰赛”，可查看 1/8 决赛、1/4 决赛、半决赛和决赛路径。冠军路径使用金色标记。
@@ -274,7 +282,29 @@ http://localhost:8081/site/login
 \item 届次页面末端的讨论区只讨论当前届次，不会与首页留言混在一起。
 \end{itemize}
 
-\manualimage{images/user-manual/03-淘汰赛晋级树.png}{图 3：2022 世界杯淘汰赛晋级树。}
+\manualimage{images/user-manual/03-淘汰赛晋级树.png}{图 4：2022 世界杯淘汰赛晋级树。}
+
+\subsection{统计}
+
+在届次详情中选择“统计”，页面会展示该届赛事的数据图表和历届数据对照。第一组图表集中回答本届“谁进球”和“哪些球队进球”的问题，左侧为本届射手榜，右侧为各队进球分布。
+
+\manualimage{images/user-manual/02b-统计-这一届的数据.png}{图 5：2022 年世界杯本届射手榜和各队进球分布。}
+
+本届射手榜展示排名前十的球员及进球数，各队进球分布展示每队进球数量、占比和本届总进球。切换“中文名”和“原名”可以改变球员姓名的显示方式。
+
+继续向下滚动可以查看历届数据。四十年总射手榜按生涯世界杯进球排序，并标出球员参加过的届次和本届进球；国家决赛榜统计各国家进入决赛、获得冠军和亚军的次数。
+
+\manualimage{images/user-manual/02c-统计-历届数据.png}{图 6：四十年总射手榜和国家决赛榜。}
+
+四强版图按届展示进入四强的国家和大洲构成，当前届次使用金色背景强调。通过该图可以比较不同年代欧洲、南美洲、非洲和亚洲球队在世界杯四强中的分布。
+
+\manualimage{images/user-manual/02d-统计-四强版图.png}{图 7：历届世界杯四强版图。}
+
+球员星云以横轴表示球员生涯进球、纵轴表示参赛届数，每个点代表一名球员。页面可以切换“参赛届数”和“生涯助攻”，也可以播放 1986 至 2026 年各届数据，观察球员分布随时间的变化。
+
+\manualimage{images/user-manual/02e-统计-球员星云.png}{图 8：四十年球员星云。}
+
+统计页的图表均由后端统计接口提供数据。射手榜排除点球大战进球和乌龙球；各队进球分布按进球归属球队统计，点球大战进球不计入图表。
 
 \section{浏览比赛}
 
@@ -298,7 +328,7 @@ http://localhost:8081/site/login
 
 页面顶部的 708 表示当前数据库收录的世界杯比赛总数。默认的“十一场决赛”是每届赛事一场决赛的精选视图；“看全部比赛”则显示完整赛程。
 
-\manualimage{images/user-manual/04-比赛列表.png}{图 4：比赛列表、搜索和筛选。}
+\manualimage{images/user-manual/04-比赛列表.png}{图 9：比赛列表、搜索和筛选。}
 
 \subsection{比赛详情}
 
@@ -320,7 +350,7 @@ http://localhost:8081/site/login
 
 比赛页面使用最终赛果数据。如果比赛尚未录入结束状态，统计图和射手榜可能不会把这场比赛的进球计入正式统计。
 
-\manualimage{images/user-manual/05-比赛详情.png}{图 5：2022 世界杯决赛详情和比分走势。}
+\manualimage{images/user-manual/05-比赛详情.png}{图 10：2022 世界杯决赛详情和比分走势。}
 
 \section{浏览球队}
 
@@ -334,7 +364,7 @@ http://localhost:8081/site/login
 
 搜索支持中文队名和 FIFA 代码，例如“阿根廷”或“ARG”。大洲分为亚洲、欧洲、非洲、中北美、南美洲和大洋洲。点击“直接到大洲”区域中的标签会跳转到对应分组。
 
-\manualimage{images/user-manual/06-球队列表.png}{图 6：球队列表、搜索和大洲筛选。}
+\manualimage{images/user-manual/06-球队列表.png}{图 11：球队列表、搜索和大洲筛选。}
 
 \subsection{球队详情}
 
@@ -359,7 +389,7 @@ http://localhost:8081/site/login
 \item 页面上的“看这队比赛”可直接进入按球队筛选的比赛列表。
 \end{itemize}
 
-\manualimage{images/user-manual/07-球队详情.png}{图 7：阿根廷球队详情和世界杯轨迹。}
+\manualimage{images/user-manual/07-球队详情.png}{图 12：阿根廷球队详情和世界杯轨迹。}
 
 \section{浏览球员}
 
@@ -377,7 +407,7 @@ http://localhost:8081/site/login
 
 搜索结果区可以继续使用代表球队和位置筛选。每届最佳射手区域用于快速查看当届最高进球者，点击球员可进入详情。
 
-\manualimage{images/user-manual/08-球员列表.png}{图 8：球员搜索、筛选和每届最佳射手。}
+\manualimage{images/user-manual/08-球员列表.png}{图 13：球员搜索、筛选和每届最佳射手。}
 
 \subsection{球员详情}
 
@@ -392,7 +422,7 @@ http://localhost:8081/site/login
 
 球员详情中，中文名和原文姓名可以切换显示。进球与助攻统计不包含乌龙球和点球大战进球，因此可能与比赛页面的全部点球大战记录数量不同。这里的统计以已结束比赛为准。
 
-\manualimage{images/user-manual/09-球员详情.png}{图 9：姆巴佩球员详情和进球助攻统计。}
+\manualimage{images/user-manual/09-球员详情.png}{图 14：姆巴佩球员详情和进球助攻统计。}
 
 \section{浏览资讯}
 
@@ -402,7 +432,7 @@ http://localhost:8081/site/login
 
 列表按发布时间倒序排列，显示标题、发布日期和正文摘要。较多资讯会自动分页。标题可以点击进入完整内容。
 
-\manualimage{images/user-manual/10-资讯列表.png}{图 10：已发布资讯列表。}
+\manualimage{images/user-manual/10-资讯列表.png}{图 15：已发布资讯列表。}
 
 \subsection{资讯详情}
 
@@ -412,7 +442,7 @@ http://localhost:8081/site/login
 
 如果直接访问一条草稿或不存在的资讯 ID，页面会返回“不存在”，这是正常的权限和状态保护。
 
-\manualimage{images/user-manual/11-资讯详情.png}{图 11：资讯详情。}
+\manualimage{images/user-manual/11-资讯详情.png}{图 16：资讯详情。}
 
 \section{注册、登录和退出}
 
@@ -435,7 +465,7 @@ http://localhost:8081/site/login
 
 登录失败时，密码字段会被清空，通常表示用户名不存在、密码错误或该账号不能进入对应系统。
 
-\manualimage{images/user-manual/12-登录页面.png}{图 12：前台登录页面。}
+\manualimage{images/user-manual/12-登录页面.png}{图 17：前台登录页面。}
 
 \subsection{注册}
 
@@ -447,7 +477,7 @@ http://localhost:8081/site/login
 
 登录名必须唯一；昵称用于展示，可以稍后在数据中维护。注册只创建普通用户账号，不会获得后台权限。当前最终版本已经下线找回密码功能，请妥善保存本地演示账号。
 
-\manualimage{images/user-manual/13-注册页面.png}{图 13：前台注册页面。}
+\manualimage{images/user-manual/13-注册页面.png}{图 18：前台注册页面。}
 
 \subsection{退出}
 
@@ -476,7 +506,7 @@ http://localhost:8081/site/login
 
 留言簿会自动刷新留言数量。提交成功后，新留言通常出现在留言列表中，作者显示为当前登录用户的昵称。输入内容按纯文本展示，不会作为 HTML 执行。
 
-\manualimage{images/user-manual/14-登录后留言表单.png}{图 14：登录后的留言输入区。}
+\manualimage{images/user-manual/14-登录后留言表单.png}{图 19：登录后的留言输入区。}
 
 \subsection{回复、点赞和删除}
 
@@ -492,7 +522,7 @@ http://localhost:8081/site/login
 
 删除操作无法恢复。管理员删除父留言之前，应确认该留言下的讨论是否需要保留。
 
-\manualimage{images/user-manual/15-留言回复与点赞.png}{图 15：留言、回复、点赞和删除入口。}
+\manualimage{images/user-manual/15-留言回复与点赞.png}{图 20：留言、回复、点赞和删除入口。}
 
 \section{关于本站与课程文档}
 
@@ -511,7 +541,7 @@ http://localhost:8081/site/login
 \item 球队进球分布以进球归属球队为准，乌龙球记入受益方。
 \end{itemize}
 
-\manualimage{images/user-manual/16-关于本站.png}{图 16：网站收录范围和统计口径。}
+\manualimage{images/user-manual/16-关于本站.png}{图 21：网站收录范围和统计口径。}
 
 \subsection{课程文档与作业}
 
@@ -519,7 +549,7 @@ http://localhost:8081/site/login
 
 当前截图显示文档仍在整理状态，页面会明确提示最终 PDF 放在 GitHub 的 \code{docs/} 目录，整理完成后从该区域下载。不要直接到仓库根目录寻找同名 PDF。
 
-\manualimage{images/user-manual/17-课程文档下载.png}{图 17：课程文档和作业下载区域。}
+\manualimage{images/user-manual/17-课程文档下载.png}{图 22：课程文档和作业下载区域。}
 
 \section{后台登录与工作台}
 
@@ -533,7 +563,7 @@ http://localhost:8081/site/login
 
 后台登录和前台登录使用同一个 \code{user} 表，但后台额外校验角色。普通账号即使密码正确，也不能进入工作台。后台登录成功后可以点击“查看前台”返回前台页面。
 
-\manualimage{images/user-manual/18-后台登录.png}{图 18：后台登录页面。}
+\manualimage{images/user-manual/18-后台登录.png}{图 23：后台登录页面。}
 
 \subsection{工作台}
 
@@ -550,7 +580,7 @@ http://localhost:8081/site/login
 
 工作台顶部卡片用于快速了解当前数据规模；右侧“快速操作”可以直接进入新增比赛、新增进球、新增球员和编写资讯。左侧导航中的分组可以展开或收起，当前页面所在分组会保持高亮。
 
-\manualimage{images/user-manual/19-后台工作台.png}{图 19：后台工作台和主要导航。}
+\manualimage{images/user-manual/19-后台工作台.png}{图 24：后台工作台和主要导航。}
 
 \section{后台赛事数据管理}
 
@@ -562,7 +592,7 @@ http://localhost:8081/site/login
 
 删除届次会影响该届的全部关联数据，系统会要求确认；正式数据环境不建议直接删除历史届次。
 
-\manualimage{images/user-manual/20-后台届次管理.png}{图 20：后台届次管理。}
+\manualimage{images/user-manual/20-后台届次管理.png}{图 25：后台届次管理。}
 
 \subsection{比赛管理}
 
@@ -572,7 +602,7 @@ http://localhost:8081/site/login
 
 点球大战比分与常规比分分开维护。普通比分表示 120 分钟加时结束后的结果。
 
-\manualimage{images/user-manual/21-后台比赛管理.png}{图 21：后台比赛管理。}
+\manualimage{images/user-manual/21-后台比赛管理.png}{图 26：后台比赛管理。}
 
 \subsection{参赛队管理}
 
@@ -580,7 +610,7 @@ http://localhost:8081/site/login
 
 同一球队在同一届世界杯只能出现一次。小组名称会用于前台小组积分榜和比赛筛选，因此录入时应与赛事实际分组一致。
 
-\manualimage{images/user-manual/30-后台参赛队管理.png}{图 22：后台参赛队管理。}
+\manualimage{images/user-manual/30-后台参赛队管理.png}{图 27：后台参赛队管理。}
 
 \subsection{名单管理}
 
@@ -588,7 +618,7 @@ http://localhost:8081/site/login
 
 名单列表可以按届次和球队筛选。同一球队同届的球衣号不能重复；号码未知时可以留空，但不能编造号码。
 
-\manualimage{images/user-manual/31-后台名单管理.png}{图 23：后台参赛名单管理。}
+\manualimage{images/user-manual/31-后台名单管理.png}{图 28：后台参赛名单管理。}
 
 \subsection{进球管理}
 
@@ -603,7 +633,7 @@ http://localhost:8081/site/login
 \item 进球分钟应在 1–130 范围内。
 \end{itemize}
 
-\manualimage{images/user-manual/32-后台进球管理.png}{图 24：后台进球管理。}
+\manualimage{images/user-manual/32-后台进球管理.png}{图 29：后台进球管理。}
 
 \section{后台球队与球员管理}
 
@@ -613,7 +643,7 @@ http://localhost:8081/site/login
 
 球队名称和非空 FIFA 代码必须唯一。国旗、队徽只能填写站内相对路径，如 \code{uploads/team/bra-flag.png}，不能填写外部 URL。
 
-\manualimage{images/user-manual/22-后台球队管理.png}{图 25：后台球队管理。}
+\manualimage{images/user-manual/22-后台球队管理.png}{图 30：后台球队管理。}
 
 \subsection{球员管理}
 
@@ -621,7 +651,7 @@ http://localhost:8081/site/login
 
 当前球员数据同时包含原文姓名和中文名。编辑球员时可以修改展示用中文名，后台列表默认显示后台字段，前台可以根据中文名或原名搜索。
 
-\manualimage{images/user-manual/23-后台球员管理.png}{图 26：后台球员管理。}
+\manualimage{images/user-manual/23-后台球员管理.png}{图 31：后台球员管理。}
 
 \section{后台资讯与留言管理}
 
@@ -631,13 +661,13 @@ http://localhost:8081/site/login
 
 资讯状态分为草稿和已发布。草稿只在后台可见；改为已发布后才会出现在前台列表。发布时间由系统在发布时生成，不需要手动输入。
 
-\manualimage{images/user-manual/24-后台资讯列表.png}{图 27：后台资讯列表。}
+\manualimage{images/user-manual/24-后台资讯列表.png}{图 32：后台资讯列表。}
 
 新增资讯时可填写标题、作者、状态和正文。保存草稿后前台不可见，改为已发布后出现在前台。
 
 当前正式表单没有封面文件上传控件。修改内容后点击“保存资讯”，成功会返回资讯详情；取消会返回资讯列表。
 
-\manualimage{images/user-manual/25-后台新增资讯.png}{图 28：后台新增资讯。}
+\manualimage{images/user-manual/25-后台新增资讯.png}{图 33：后台新增资讯。}
 
 \subsection{留言管理}
 
@@ -645,7 +675,7 @@ http://localhost:8081/site/login
 
 留言目标显示为“全站”“球队”“球员”“比赛”“届次”等标签。状态筛选可以查看正常和已删除记录。管理员删除父留言时，回复树会同步隐藏，因此操作前要确认。
 
-\manualimage{images/user-manual/26-后台留言管理.png}{图 29：后台留言管理。}
+\manualimage{images/user-manual/26-后台留言管理.png}{图 34：后台留言管理。}
 
 \section{后台团队主页}
 
@@ -659,7 +689,7 @@ http://localhost:8081/site/login
 
 学号必须唯一。团队成员资料会用于前台“关于本站”的团队介绍。成员头像应使用站内相对路径。
 
-\manualimage{images/user-manual/28-后台成员管理.png}{图 30：后台成员管理。}
+\manualimage{images/user-manual/28-后台成员管理.png}{图 35：后台成员管理。}
 
 \subsection{作业文件管理}
 
@@ -667,7 +697,7 @@ http://localhost:8081/site/login
 
 作业文件记录保存标题、类型、路径和说明。文件路径必须对应 \code{data/team/} 或 \code{data/personal/} 下的文件；没有实际文件的记录会导致下载失败。
 
-\manualimage{images/user-manual/29-后台作业文件管理.png}{图 31：后台作业文件管理。}
+\manualimage{images/user-manual/29-后台作业文件管理.png}{图 36：后台作业文件管理。}
 
 \section{常见问题}
 
