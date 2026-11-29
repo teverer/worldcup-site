@@ -1,0 +1,625 @@
+\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+
+\usepackage[margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{fancyvrb}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{listings}
+\usepackage{needspace}
+\usepackage{tabularx}
+\usepackage{xcolor}
+
+\definecolor{codeBackground}{HTML}{F6F8FA}
+\definecolor{codeText}{HTML}{1F2937}
+\definecolor{codeKeyword}{HTML}{1D4ED8}
+\definecolor{codeString}{HTML}{B42318}
+\definecolor{codeComment}{HTML}{6B7280}
+\definecolor{codeBorder}{HTML}{CBD5E1}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!45!black,
+    urlcolor=blue!45!black,
+    citecolor=blue!45!black,
+    pdftitle={世界杯40年概展实现文档},
+    pdfauthor={国足世界杯夺冠队}
+}
+
+\graphicspath{{images/implementation/}}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.35em}
+\linespread{1.25}
+\renewcommand{\arraystretch}{1.25}
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{世界杯40年概展}
+\fancyhead[R]{实现文档}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{
+    language=PHP,
+    backgroundcolor=\color{codeBackground},
+    basicstyle=\color{codeText}\ttfamily\footnotesize,
+    keywordstyle=\color{codeKeyword}\bfseries,
+    stringstyle=\color{codeString},
+    commentstyle=\color{codeComment}\itshape,
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible,
+    float=H,
+    frame=single,
+    framerule=0.4pt,
+    rulecolor=\color{codeBorder},
+    keepspaces=true,
+    showstringspaces=false,
+    tabsize=4,
+    xleftmargin=0.8em,
+    xrightmargin=0.8em,
+    aboveskip=0.8em,
+    belowskip=0.8em
+}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\pathcode}[1]{\path{#1}}
+\newcommand{\codeheading}[1]{%
+    \Needspace{0.58\textheight}%
+    \par\medskip\noindent\textbf{#1}\par\nobreak
+}
+\newcommand{\plainheading}[1]{%
+    \par\medskip\noindent\textbf{#1}\par\nobreak
+}
+
+\newcommand{\screenshotbox}[2]{%
+    \begin{figure}[H]
+        \centering
+        \IfFileExists{#1}
+            {\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{#1}}
+            {\fbox{\begin{minipage}[c][4.2cm][c]{0.92\linewidth}
+                \centering
+                \textbf{【截图占位】}\par
+                #2\par
+                \texttt{#1}
+            \end{minipage}}}
+        \caption{#2}
+    \end{figure}
+}
+
+\title{\textbf{世界杯40年概展\\[0.5em]实现文档}}
+\author{国足世界杯夺冠队}
+\date{2026年11月29日}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+团队 & 国足世界杯夺冠队 \\
+模块④及本文档负责人 & 石子川 2411966 \\
+对应分支 & \code{feature/implementation-doc} \\
+文档状态 & LaTeX 可编辑版本 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{1em}
+
+\noindent
+本文档按照“任务分工过程 $\rightarrow$ Git 提交记录 $\rightarrow$ 主要代码及目录展示 $\rightarrow$ 系统实现结果”的顺序组织，说明项目从任务拆分、并行开发到整合验收的全过程。
+
+\tableofcontents
+\newpage
+
+\section{项目概述与实现结果}
+
+“世界杯40年概展”是使用 Yii2 advanced、PHP 与 MySQL 实现的世界杯主题网站。系统覆盖 1986--2026 年世界杯，提供届次、球队、球员、比赛、进球、统计图表、资讯、团队介绍、作业下载和社区留言等功能。
+
+项目采用前后台分离的 MVC 结构，其中 \code{frontend} 负责公开数据展示、用户注册登录和社区互动，\code{backend} 负责赛事数据、球队球员、资讯、留言和团队主页的后台管理，\code{common} 存放前后台共用的数据模型、组件、路径校验和 UI 资源。
+
+\subsection{最终完成情况}
+
+\begin{longtable}{p{0.25\linewidth}p{0.65\linewidth}}
+\toprule
+结果项 & 完成情况 \\
+\midrule
+功能模块 & 4 个成员模块均已完成并整合到 \code{dev} \\
+前台页面 & 首页、届次、比赛、球队、球员、资讯、关于本站、登录注册和留言区可用 \\
+后台管理 & 赛事、球队球员、资讯、留言、团队成员和作业文件均有管理入口 \\
+数据库 & 14 张业务表，包含比赛、球队、球员、留言、资讯和团队主页数据 \\
+数据范围 & 收录 1986--2026 年共 11 届世界杯数据 \\
+技术架构 & Yii2 advanced + MVC + ActiveRecord + MySQL \\
+测试 & 提供模型回归、HTTP 冒烟和演示数据幂等性检查脚本 \\
+\bottomrule
+\end{longtable}
+
+\subsection{技术栈与运行环境}
+
+\begin{longtable}{p{0.25\linewidth}p{0.65\linewidth}}
+\toprule
+类别 & 技术 \\
+\midrule
+服务端语言 & PHP 8.2 \\
+数据库 & MySQL 8.0 \\
+框架 & Yii2 advanced 2.0.32 \\
+前端 & Bootstrap 3、jQuery、原生 JavaScript、CSS 设计系统 \\
+图表 & 页面统计查询与按需加载的图表脚本 \\
+测试 & PHP 数据库回归脚本、Python HTTP 冒烟脚本 \\
+\bottomrule
+\end{longtable}
+
+\section{任务分工过程}
+
+\subsection{分工原则}
+
+团队按照“每个模块均包含 Controller、Model、View 三层，每名成员负责一个代码模块和配套文档”的原则分工。工作量较重的模块搭配较轻的文档，工作量较轻的模块承担较重的部署和展示任务，使四名成员的工作量尽量平衡。
+
+开发过程中，全队先确定统一技术栈、目录结构、数据库表和编码规范；随后四名成员分别认领一个业务模块，并在功能分支中独立完成 MVC 三层代码；公共模型、留言目标校验和全站 UI 资源统一放入 \code{common} 供前后台复用。各成员完成后将代码提交到功能分支，由组长检查和合并至 \code{dev}，最后统稿用户手册、实现文档和项目展示材料。
+
+\subsection{具体分工}
+
+\begin{longtable}{p{0.20\linewidth}p{0.10\linewidth}p{0.38\linewidth}p{0.20\linewidth}}
+\toprule
+姓名与学号 & 角色 & 代码模块 & 配套文档 \\
+\midrule
+李行阳 2411353 & 组长 & 模块③：届次、参赛队、名单、比赛与进球 & 需求文档 \\
+高家铭 2412267 & 组员 & 模块②：球队与球员前后台功能 & 设计文档 \\
+石子川 2411966 & 组员 & 模块④：资讯、留言、回复、点赞与后台管理 & 用户手册、实现文档 \\
+李佳婕 2413745 & 组员 & 模块①：框架、团队主页、成员与作业管理 & 部署文档、项目展示 \\
+\bottomrule
+\end{longtable}
+
+组长还负责仓库初始化、\code{install.sql}、分支规范、Trello 看板维护、代码评审和最终合并。后期前台框架、导航、首页和全局样式进一步由团队统一收敛，各成员继续负责对应业务模块。
+
+\subsection{任务看板与进度管理}
+
+团队使用 Trello 拆分功能任务，并以“待办、进行中、评审中、已完成”跟踪进度。每张任务卡对应一个可验证功能或文档工作项，完成后通过 Git 提交记录回填结果。
+
+\screenshotbox{images/implementation/trello-board.png}{Trello 项目任务看板截图占位：待办、进行中、已完成、负责人和截止时间}
+
+\section{Git 提交记录与版本管理}
+
+\subsection{分支组织}
+
+项目以 \code{main} 作为最终发布分支、\code{dev} 作为团队集成分支，功能开发在独立分支中完成，经检查后再合并。
+
+\begingroup
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.50\linewidth}}
+\toprule
+分支 & 用途 \\
+\midrule
+\pathcode{main} & 最终可交付版本 \\
+\pathcode{dev} & 团队日常集成与联调 \\
+\pathcode{feature/team} & 模块①框架、团队主页与成员管理 \\
+\pathcode{feature/comment} & 模块④资讯、留言与后台管理 \\
+\pathcode{feature/game} & 模块③届次、比赛、名单与进球 \\
+\pathcode{feature/design-tournament-detail} & 前台视觉与赛事详情整合 \\
+\pathcode{feature/implementation-doc} & 用户手册与实现文档整理 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+日常提交使用“类型(范围): 说明”的规范格式，例如 \code{feat(comment)}、\code{fix(game)}、\code{docs(implementation)} 和 \code{chore(cleanup)}，便于从提交记录判断改动性质。
+
+\subsection{关键提交节点}
+
+\begin{longtable}{p{0.18\linewidth}p{0.16\linewidth}p{0.56\linewidth}}
+\toprule
+阶段 & 提交 & 提交说明 \\
+\midrule
+项目初始化 & \code{b96dd93} & 初始化 Yii2 advanced 项目与团队文档 \\
+模块② & \code{d377310} & 实现球队与球员前后台管理 \\
+模块③ & \code{fa04bce} & 实现届次与比赛模块 \\
+模块④ & \code{e719619} & 合并模块④留言与资讯 \\
+界面整合 & \code{47b6be9} & 重做前台界面与设计系统 \\
+功能清理 & \code{fc4d487} & 下线资讯留言与找回密码，清理死代码 \\
+文档整理 & \code{0ee1e47} & 重组文档目录，仅保留交付文档与项目规范 \\
+用户手册 & \code{a3bab01} & 完成世界杯图文用户手册 \\
+实现文档 & \code{8c192b8} & 调整实现文档章节结构 \\
+协作留痕 & \code{cbad99f} & 添加 Trello 协作看板截图占位 \\
+\bottomrule
+\end{longtable}
+
+\subsection{Git 历史截图}
+
+完整 Git 历史使用三张截图展示。截图到位前，LaTeX 会显示带文件名的占位框，不影响当前源文件编译。
+
+\screenshotbox{images/implementation/git-log-1.png}{Git 历史截图 1：最近提交与当前功能分支状态}
+\screenshotbox{images/implementation/git-log-2.png}{Git 历史截图 2：模块①至模块④的开发关键提交}
+\screenshotbox{images/implementation/git-log-3.png}{Git 历史截图 3：合并、发布与项目初始提交}
+
+\section{主要代码及目录展示}
+
+\subsection{项目目录}
+
+\begin{Verbatim}[fontsize=\small]
+worldcup-site/
+|- frontend/                 前台应用
+|  |- controllers/           页面路由、权限和请求处理
+|  |- models/                前台页面模型与表单模型
+|  |- views/                 前台页面与局部视图
+|  |- widgets/               可复用留言组件
+|  `- web/                   前台静态资源
+|- backend/                  后台应用
+|  |- components/            后台通用控制器
+|  |- controllers/           后台管理控制器
+|  |- models/                后台搜索模型
+|  |- views/                 后台管理页面
+|  `- web/                   后台静态资源
+|- common/                   前后台共用代码
+|  |- components/            留言目标、球队旗帜等公共组件
+|  |- config/                公共配置
+|  |- models/                ActiveRecord 与搜索模型
+|  |- validators/            图片路径等自定义校验器
+|  `- widgets/               公共提示组件
+|- console/                  数据库迁移与控制台脚本
+|- data/                     建库、演示和真实赛事数据 SQL
+|- docs/                     需求、设计、实现、用户和部署文档
+|- tests/                    模块回归与 HTTP 冒烟测试
+`- vendor/                   Composer 依赖
+\end{Verbatim}
+
+\subsection{核心 MVC 文件}
+
+各模块均实现了 Controller、Model 和 View 三层，公共业务规则集中放在 \code{common}。
+
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.35}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}}
+\toprule
+模块 & Controller & Model & View \\
+\midrule
+模块① & \pathcode{frontend/controllers/SiteController.php}、\code{TeamInfoController.php} & \code{TeamInfo}、\code{Member}、\code{Work} & \pathcode{frontend/views/site/}、\pathcode{team-info/} \\
+模块② & \code{TeamController}、\code{PlayerController} & \code{Team}、\code{Player}、\code{TeamSearch}、\code{PlayerSearch} & \pathcode{frontend/views/team/}、\pathcode{player/} \\
+模块③ & \code{TournamentController}、\code{GameController}、\code{ChartController} & \code{Tournament}、\code{Game}、\code{Goal}、\code{Squad} & \pathcode{frontend/views/tournament/}、\pathcode{game/}、\pathcode{chart/} \\
+模块④ & \code{NewsController}、\code{CommentController} & \code{News}、\code{Comment}、\code{CommentLike}、\code{CommentForm} & \pathcode{frontend/views/news/}、\pathcode{comment/} \\
+后台管理 & \pathcode{backend/controllers/} 下各模块控制器 & 公共模型与 \code{*Search} 搜索模型 & \pathcode{backend/views/} 下对应目录 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection{各模块核心代码实现}
+
+\subsubsection{模块①：框架、团队主页与作业管理}
+
+\codeheading{4.3.1.1 页面入口与团队主页数据组装}
+
+模块①的 \code{SiteController} 负责首页、登录、注册和退出；\code{TeamInfoController} 负责“关于本站”页面，把团队资料、成员名单、团队作业、个人作业和站点概览汇总后交给视图。
+
+\begin{lstlisting}[language=PHP]
+$works = Work::find()
+    ->orderBy(['type' => SORT_ASC, 'create_time' => SORT_DESC, 'id' => SORT_DESC])
+    ->all();
+
+return $this->render('index', [
+    'team' => TeamInfo::singleton(),
+    'members' => Member::find()->orderBy(['id' => SORT_ASC])->all(),
+    'teamWorks' => $teamWorks,
+    'personalWorks' => $personalWorks,
+    'overview' => HomeStats::overview(),
+]);
+\end{lstlisting}
+
+\plainheading{4.3.1.2 首页概览与公共数据聚合}
+
+首页通过 \code{SiteController::actionIndex()} 调用 \code{EditionWall::all()}，一次取得届次、比赛场次、进球和决赛信息；\code{HomeStats::overview()} 提供届次、球队、比赛和进球总数。复杂聚合集中在 Model 中，View 只负责展示，避免在模板内重复查询数据库。
+
+\plainheading{4.3.1.3 后台维护、文件下载与请求安全}
+
+后台的 \code{TeamInfoController}、\code{MemberController} 和 \code{WorkController} 分别维护团队介绍、成员资料与作业文件。前台下载动作先校验文件编号并解析真实路径，再通过响应对象发送文件；旧的下载入口则用 301 重定向到“关于本站”的文档区。登录和注册后的返回地址只接受站内相对路径，避免开放重定向风险。
+
+\subsubsection{模块②：球队与球员}
+
+\codeheading{4.3.2.1 球队目录与当届名单}
+
+模块②由 \code{TeamController}、\code{PlayerController} 和后台同名管理控制器组成。球队与球员的稳定身份分别保存在 \code{team}、\code{player} 表，当届名单与球队成绩通过 \code{squad}、\code{tournament_team}、\code{game} 等关联表查询。球队目录支持名称和代码搜索，并按大洲排序分组。
+
+\begin{lstlisting}[language=PHP]
+return $this->render('view', [
+    'model' => $model,
+    'tournaments' => $tournaments,
+    'records' => $model->tournamentRecords(),
+    'dataProvider' => new ActiveDataProvider([
+        'query' => $model->rosterQuery($rosterTournamentId),
+        'pagination' => ['pageSize' => 20],
+    ]),
+]);
+\end{lstlisting}
+
+\codeheading{4.3.2.2 球员目录、履历与统计}
+
+\begin{lstlisting}[language=PHP]
+return $this->render('view', [
+    'model' => $model,
+    'participations' => $model->participations(),
+    'statistics' => $model->statistics(),
+]);
+\end{lstlisting}
+
+其中 \code{participations()} 汇总球员各届代表球队、球衣号和位置；\code{statistics()} 按届次统计进球与助攻，并排除乌龙球、点球大战进球和未结束比赛。球员目录在没有筛选条件时突出各届最佳射手，需要查看全量球员时再进入完整列表。
+
+\plainheading{4.3.2.3 后台 CRUD 与数据保护}
+
+后台 \code{TeamController} 和 \code{PlayerController} 完成球队、球员的查询、新增、修改和删除。Model 校验名称、代码、日期和关联关系，\code{AssetPathValidator} 检查国旗、队徽路径；\code{beforeDelete()} 检查球队、球员是否仍有留言，数据库外键则保护已经进入历史赛事的数据，防止误删稳定身份记录。
+
+\subsubsection{模块③：届次、比赛与统计图表}
+
+\codeheading{4.3.3.1 届次详情数据构建}
+
+模块③以 \code{TournamentController}、\code{GameController} 和 \code{ChartController} 为主要入口。届次详情不由视图临时拼装，而是交给 \code{TournamentDetail::build()} 一次性生成冠军、决赛、淘汰赛对阵、小组积分、赛事统计和冠军路径。
+
+\begin{lstlisting}[language=PHP]
+$model = Tournament::findOne((int) $id);
+$data = TournamentDetail::build($model);
+$data['history'] = Records::history();
+$data['currentGoals'] = Records::currentEditionScorers($model->id);
+
+return $this->render('view', $data);
+\end{lstlisting}
+
+\code{TournamentDetail} 通过参赛队、比赛、进球、比赛留言数和届次留言总数五条批量查询准备页面数据，避免在 View 中逐场比赛查询造成 N+1。小组积分按照届次保存的 \code{win_points} 计算，兼容 1986、1990 年 2 分制和 1994 年后的 3 分制。
+
+\plainheading{4.3.3.2 比赛筛选与详情}
+
+比赛列表由 \code{GameController::actionIndex()} 处理届次、阶段、小组和球队关键词筛选；比赛详情通过预加载主客队、届次和进球记录，再批量取得相关球员，减少重复查询。
+
+\codeheading{4.3.3.3 图表接口与后台数据维护}
+
+统计图由 \code{ChartController} 返回 JSON。以射手榜为例，查询明确排除点球大战进球和乌龙球，并按球员分组后取前 10 名。
+
+\begin{lstlisting}[language=PHP]
+->where([
+    'gm.tournament_id' => $tournamentId,
+    'g.is_shootout' => 0,
+    'g.is_own_goal' => 0,
+])
+->groupBy([
+    'g.player_id',
+    'p.name',
+    'p.name_zh',
+    'p.nationality',
+    'g.team_id',
+    't.name',
+    't.code',
+])
+->orderBy(['goals' => SORT_DESC, 'p.name' => SORT_ASC])
+->limit(10)
+\end{lstlisting}
+
+后台的 \code{TournamentController}、\code{TournamentTeamController}、\code{SquadController}、\code{GameController} 和 \code{GoalController} 分别维护届次、参赛队、名单、比赛和进球，并通过唯一约束及 Model 校验保证数据一致。
+
+\subsubsection{模块④：资讯与留言}
+
+模块④使用 \code{NewsController}、\code{CommentController}、\code{News}、\code{Comment}、\code{CommentLike}、\code{CommentForm}、\code{CommentTarget} 和 \code{CommentSection} 完成资讯发布与社区互动。
+
+\codeheading{4.3.4.1 留言目标统一校验}
+
+\code{CommentTarget.php} 集中维护留言可挂载的目标类型、数据库表和前台路由，避免 Controller、Model 和 View 各写一套判断。最终版本允许在首页、球队、球员、比赛和届次页面新增留言；\code{NEWS} 只作为历史数据标签保留。
+
+\begin{lstlisting}[language=PHP]
+public static function tables()
+{
+    return [
+        self::TEAM => 'team',
+        self::PLAYER => 'player',
+        self::GAME => 'game',
+        self::TOURNAMENT => 'tournament',
+    ];
+}
+
+public static function types()
+{
+    return array_merge(array_keys(self::tables()), [self::SITE]);
+}
+\end{lstlisting}
+
+Model 在保存前调用 \code{CommentTarget::exists()} 验证目标记录真实存在；回复时还会校验父子留言属于同一个目标，并阻止循环回复。
+
+\codeheading{4.3.4.2 留言删除权限与回复树}
+
+\begin{lstlisting}[language=PHP]
+if (!$comment->isOwnedBy(Yii::$app->user->id) && !$isAdmin) {
+    throw new ForbiddenHttpException('你无权删除这条留言。');
+}
+
+$comment->softDeleteTree();
+\end{lstlisting}
+
+\code{Comment} 使用逐层遍历收集全部后代回复，再在事务中统一设置 \code{status=1}，保证删除父留言时不会留下孤立回复。
+
+\begin{lstlisting}[language=PHP]
+$ids = [(int) $this->id];
+$frontier = $ids;
+
+while ($frontier) {
+    $children = static::find()
+        ->select('id')
+        ->where(['parent_id' => $frontier])
+        ->column();
+}
+
+$transaction = static::getDb()->beginTransaction();
+static::updateAll(['status' => self::STATUS_DELETED], ['id' => $ids]);
+$transaction->commit();
+\end{lstlisting}
+
+\codeheading{4.3.4.3 资讯草稿隔离}
+
+\begin{lstlisting}[language=PHP]
+public static function findPublished()
+{
+    return static::find()
+        ->andWhere(['status' => self::STATUS_PUBLISHED])
+        ->orderBy(['publish_time' => SORT_DESC, 'id' => SORT_DESC]);
+}
+\end{lstlisting}
+
+资讯正文保存前经过 HTMLPurifier 清理；封面路径通过 \code{AssetPathValidator} 校验，删除资讯时还会清理历史资讯留言数据。
+
+\section{系统架构与模块实现}
+
+\subsection{MVC 调用链}
+
+\begin{Verbatim}
+浏览器请求
+  -> Controller 路由、登录状态和角色校验
+  -> Model / Search 参数校验、查询和保存
+  -> View 页面渲染与输出转义
+  -> Active Record / Query 访问 MySQL
+\end{Verbatim}
+
+\subsection{应用划分与路由}
+
+应用划分为四个部分，其中 \code{frontend} 包含首页、届次、比赛、球队、球员、资讯、团队主页及留言，\code{backend} 包含管理员登录、工作台及各业务管理模块，\code{common} 提供公共数据模型、缓存、路径校验、留言组件、全站 UI 资源和确认框，\code{console} 负责数据库迁移和控制台脚本。
+
+项目采用 Yii2 默认路由形式：
+
+\begin{Verbatim}
+index.php?r=controller/action
+index.php?r=tournament/view&id=10
+index.php?r=news/index
+\end{Verbatim}
+
+\subsection{四个模块的实现结果}
+
+\subsubsection{模块①：框架与团队主页}
+
+模块①建立了前后台基础布局、导航和响应式页面结构，实现前台首页、团队介绍、团队成员和作业文件展示，并在后台提供团队信息、成员和作业文件维护。系统同时提供作业下载、源码入口、全站确认框和消息提示，相关数据表为 \code{team_info}、\code{member}、\code{work}。
+
+\subsubsection{模块②：球队与球员}
+
+模块②实现球队目录、名称与代码搜索、大洲筛选、球队详情、跨届参赛经历和球员名单，同时实现球员目录、姓名与国籍搜索、球队与位置筛选，以及球员历届代表球队、球衣号、进球和助攻展示。后台提供球队、球员增删改查及图片路径校验，相关数据表为 \code{team}、\code{player}。
+
+\subsubsection{模块③：届次与比赛}
+
+模块③实现届次列表、届次详情、小组积分、晋级树和冠军统计，也实现支持届次、球队、阶段和小组筛选的比赛列表，以及包含点球大战比分和进球记录的比赛详情。后台维护届次、参赛队、名单、比赛和进球，前台展示射手榜、球队进球分布等统计图表，相关数据表为 \code{tournament}、\code{tournament_team}、\code{squad}、\code{game}、\code{goal}。
+
+统计口径统一为 1986、1990 年胜场积 2 分、1994 年起胜场积 3 分；射手榜排除乌龙球和点球大战进球；球队进球按 \code{goal.team_id} 统计，乌龙球归受益球队。
+
+\subsubsection{模块④：资讯与留言}
+
+模块④实现已发布资讯列表、搜索、分页和详情，并在后台提供资讯增删改查、草稿与发布流转、正文清理和封面路径安全校验。前台首页提供全站留言簿，球队、球员、比赛和届次详情页提供对应留言区，登录用户可以发表、回复、点赞，作者可以删除自己的留言，管理员可以删除任意留言。后台支持留言搜索、目标和状态筛选及软删除，相关数据表为 \code{news}、\code{comment}、\code{comment_like}。
+
+最终版本支持的新留言目标为 \code{site}、\code{team}、\code{player}、\code{game} 和 \code{tournament}。资讯详情留言已在最终清理中下线。\code{news} 只作为历史留言数据标签保留，用于删除资讯时清理旧数据，不再接受新留言。
+
+\section{数据库设计}
+
+系统共 14 张表：
+
+\begin{Verbatim}
+tournament
+team
+player
+user
+tournament_team
+squad
+game
+goal
+comment
+comment_like
+news
+team_info
+member
+work
+\end{Verbatim}
+
+设计要点：
+
+数据库统一使用 InnoDB、\code{utf8mb4} 和 \code{utf8mb4_unicode_ci}，主键统一命名为 \code{id}，外键使用 \code{<实体>_id}。\code{team} 与 \code{player} 保存球队和球员的稳定身份，每届赛事发生变化的数据放入关联表；\code{tournament_team} 的唯一约束防止同一球队重复参加同届赛事，\code{squad} 的唯一约束防止同一球员同届代表多队以及同队同号。\code{comment} 通过 \code{target_type} 和 \code{target_id} 组成多态关联，\code{comment_like} 使用 \code{(comment_id, user_id)} 唯一索引防止重复点赞，用户、球队、球员等历史主体被引用时由外键限制删除。
+
+\section{关键流程}
+
+\subsection{用户登录}
+
+\begin{Verbatim}
+提交用户名和密码
+  -> 查询 user 表
+  -> password_verify 校验 bcrypt 哈希
+  -> 建立前台会话
+  -> 后台登录额外校验 role >= 1
+\end{Verbatim}
+
+\subsection{留言发布}
+
+\begin{Verbatim}
+用户提交留言
+  -> 登录和 CSRF 校验
+  -> 校验目标类型及目标记录
+  -> 回复时校验父子目标一致
+  -> user_id 取自当前登录身份
+  -> 保存并跳回目标页面
+\end{Verbatim}
+
+\subsection{留言删除}
+
+\begin{Verbatim}
+作者或管理员发起删除
+  -> 检查权限
+  -> 逐层收集全部后代回复
+  -> 事务内设置 status=1
+  -> 前台有效查询排除整棵回复树
+\end{Verbatim}
+
+\subsection{资讯发布}
+
+\begin{Verbatim}
+管理员填写资讯
+  -> 校验标题、状态和封面路径
+  -> HTMLPurifier 清理正文
+  -> 发布时设置 publish_time
+  -> 前台只查询已发布记录
+\end{Verbatim}
+
+\subsection{赛果与统计}
+
+\begin{Verbatim}
+后台录入比赛与进球
+  -> 保存 120 分钟比分和可选点球比分
+  -> 保存进球归属、助攻与进球类型
+  -> 首页/届次/球员页面聚合查询
+  -> 图表按需读取统计接口
+\end{Verbatim}
+
+\section{测试与验收结果}
+
+仓库提供以下自动验收脚本：
+
+\begin{Verbatim}
+tests/module1/run.php
+tests/module1/http_smoke.py
+tests/module2/run.php
+tests/module2/http_smoke.py
+tests/module4/run.php
+tests/module4/http_smoke.py
+\end{Verbatim}
+
+开发阶段的验证结果：
+
+\begin{longtable}{p{0.56\linewidth}p{0.34\linewidth}}
+\toprule
+验证项 & 结果 \\
+\midrule
+模块④模型与数据库规则回归 & 34 项通过 \\
+前台、后台 HTTP 冒烟检查 & 38 项通过 \\
+回复树删除与重复点赞 & 已验证 \\
+删除权限、CSRF 与输出转义 & 已验证 \\
+草稿隔离与封面路径校验 & 已验证 \\
+演示 SQL 重复执行 & 已验证幂等 \\
+\bottomrule
+\end{longtable}
+
+模块④测试覆盖留言目标合法性、父子目标一致性、回复循环保护、回复树软删除、点赞唯一性、用户权限、CSRF、XSS、草稿隔离和资源路径校验。最终清理资讯留言和找回密码功能后，应在合并后的稳定环境中重新执行全部脚本，并把最终通过数量和截图补充到本文档。
+
+\end{document}

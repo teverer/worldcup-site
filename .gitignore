@@ -52,3 +52,7 @@ Thumbs.db
 # Python test caches
 __pycache__/
 *.py[cod]
+
+# Office lock files and local document build output
+~$*
+/docs/delivery/build/
