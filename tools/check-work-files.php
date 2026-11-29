@@ -1,0 +1,85 @@
+<?php
+/**
+ * Team: 国足世界杯夺冠队
+ * Coding by 李佳婕 2413745, 20261129
+ * 模块:框架与团队主页 —— 部署后校验作业记录与磁盘文件是否一致
+ */
+
+$host = getenv('WC_DB_HOST') ?: '127.0.0.1';
+$port = getenv('WC_DB_PORT') ?: '3306';
+$database = getenv('WC_DB_NAME') ?: 'worldcup';
+$username = getenv('WC_DB_USER') ?: 'root';
+$password = getenv('WC_DB_PASSWORD');
+$password = $password === false ? '' : $password;
+$root = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'data';
+$rootReal = realpath($root);
+
+try {
+    $pdo = new PDO(
+        "mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4",
+        $username,
+        $password,
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]
+    );
+    $rows = $pdo->query('SELECT `id`, `title`, `file_path` FROM `work` ORDER BY `id`')->fetchAll();
+} catch (Throwable $exception) {
+    fwrite(STDERR, "[ERROR] Unable to inspect work files: {$exception->getMessage()}\n");
+    exit(2);
+}
+
+if ($rootReal === false) {
+    fwrite(STDERR, "[ERROR] data directory does not exist.\n");
+    exit(2);
+}
+
+$missing = [];
+$knownPaths = [];
+foreach ($rows as $row) {
+    $relativePath = (string) $row['file_path'];
+    if (!preg_match('~^(team|personal)/[A-Za-z0-9][A-Za-z0-9._-]*$~D', $relativePath)) {
+        $missing[] = "{$relativePath} (invalid path)";
+        continue;
+    }
+
+    $knownPaths[$relativePath] = true;
+    $fullPath = realpath($root . DIRECTORY_SEPARATOR . $relativePath);
+    if ($fullPath === false
+        || !is_file($fullPath)
+        || strpos($fullPath, $rootReal . DIRECTORY_SEPARATOR) !== 0) {
+        $missing[] = "{$relativePath} (record #{$row['id']}: {$row['title']})";
+    }
+}
+
+$orphanFiles = [];
+foreach (['team', 'personal'] as $folder) {
+    $directory = $root . DIRECTORY_SEPARATOR . $folder;
+    if (!is_dir($directory)) {
+        continue;
+    }
+    foreach (scandir($directory) ?: [] as $fileName) {
+        if ($fileName === '.' || $fileName === '..' || $fileName === '.gitkeep') {
+            continue;
+        }
+        $relativePath = $folder . '/' . $fileName;
+        if (is_file($directory . DIRECTORY_SEPARATOR . $fileName) && !isset($knownPaths[$relativePath])) {
+            $orphanFiles[] = $relativePath;
+        }
+    }
+}
+
+foreach ($orphanFiles as $relativePath) {
+    fwrite(STDOUT, "[WARN] File has no work record: {$relativePath}\n");
+}
+if ($missing !== []) {
+    foreach ($missing as $item) {
+        fwrite(STDERR, "[ERROR] Missing work file: {$item}\n");
+    }
+    exit(1);
+}
+
+echo '[OK] Work records checked: ' . count($rows)
+    . '; all referenced files exist'
+    . ($orphanFiles === [] ? ".\n" : '; ' . count($orphanFiles) . " orphan file(s) warned.\n");

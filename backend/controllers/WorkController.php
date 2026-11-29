@@ -1,7 +1,7 @@
 <?php
 /**
  * Team: 国足世界杯夺冠队
- * Coding by 李佳婕 2413745, 20261122
+ * Coding by 李佳婕 2413745, 20261129
  * 模块:框架与团队主页 —— 后台作业文件增删改查和安全上传。
  */
 
@@ -9,6 +9,7 @@ namespace backend\controllers;
 
 use Yii;
 use backend\components\TeamAdminController;
+use common\components\WorkSeedExporter;
 use common\models\Work;
 use yii\data\ActiveDataProvider;
 use yii\helpers\FileHelper;
@@ -63,8 +64,18 @@ class WorkController extends TeamAdminController
     public function actionDelete($id)
     {
         $model = $this->findWork($id);
+        $oldFile = $model->file_path;
         if ($model->delete() !== false) {
-            Yii::$app->session->setFlash('success', '作业文件已删除。');
+            try {
+                WorkSeedExporter::deleteForPath($oldFile);
+                Yii::$app->session->setFlash('success', '作业文件及其部署种子已删除。');
+            } catch (\Throwable $exception) {
+                Yii::error($exception, __METHOD__);
+                Yii::$app->session->setFlash(
+                    'error',
+                    '作业文件已删除，但部署种子删除失败，请在 data/work_seeds 中手动检查。'
+                );
+            }
         } else {
             Yii::$app->session->setFlash('error', implode('；', $model->getFirstErrors()));
         }
@@ -73,29 +84,60 @@ class WorkController extends TeamAdminController
 
     protected function edit(Work $model, $view)
     {
+        $wasNewRecord = $model->isNewRecord;
         $oldFile = $model->isNewRecord ? null : $model->file_path;
         if ($model->load(Yii::$app->request->post())) {
             $model->workFile = UploadedFile::getInstance($model, 'workFile');
             if ($model->validate()) {
                 $newFile = null;
+                $transaction = Work::getDb()->beginTransaction();
                 try {
                     if ($model->workFile !== null) {
                         $newFile = $this->storeWorkFile($model->workFile, $model->type);
                         $model->file_path = $newFile;
                     }
-                    if ($model->save(false)) {
-                        if ($newFile !== null && $oldFile !== null && $oldFile !== $newFile) {
-                            $this->deleteWorkFile($oldFile);
-                        }
-                        Yii::$app->session->setFlash('success', '作业文件已保存。');
-                        return $this->redirect(['view', 'id' => $model->id]);
+                    if (!$model->save(false)) {
+                        throw new \RuntimeException('Unable to save the work record.');
                     }
+
+                    $model->refresh();
+                    WorkSeedExporter::export($model, Work::getDb());
+                    $transaction->commit();
                 } catch (\Throwable $exception) {
+                    if ($transaction->getIsActive()) {
+                        $transaction->rollBack();
+                    }
                     if ($newFile !== null) {
                         $this->deleteWorkFile($newFile);
+                        try {
+                            WorkSeedExporter::deleteForPath($newFile);
+                        } catch (\Throwable $seedException) {
+                            Yii::error($seedException, __METHOD__);
+                        }
+                    }
+                    if (!$wasNewRecord) {
+                        try {
+                            $model->refresh();
+                            WorkSeedExporter::export($model, Work::getDb());
+                        } catch (\Throwable $restoreException) {
+                            Yii::error($restoreException, __METHOD__);
+                        }
                     }
                     Yii::error($exception, __METHOD__);
                     $model->addError('workFile', '文件保存失败，请检查 data 目录权限。');
+                }
+
+                if (!$model->hasErrors('workFile')) {
+                    if ($newFile !== null && $oldFile !== null && $oldFile !== $newFile) {
+                        $this->deleteWorkFile($oldFile);
+                        try {
+                            WorkSeedExporter::deleteForPath($oldFile);
+                        } catch (\Throwable $exception) {
+                            Yii::error($exception, __METHOD__);
+                        }
+                    }
+                    Yii::$app->session->setFlash('success', '作业文件及部署种子已保存。');
+                    return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
         }

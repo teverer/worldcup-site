@@ -71,6 +71,7 @@ set "WC_DB_PORT=%DB_PORT%"
 set "WC_DB_NAME=worldcup"
 set "WC_DB_USER=%DB_USER%"
 set "WC_DB_PASSWORD=%MYSQL_PWD%"
+set "WORK_SEED_COUNT=0"
 
 echo [3/7] Check MySQL connection
 "%MYSQL_EXE%" --batch --skip-column-names --connect-timeout=8 -h "%DB_HOST%" -P "%DB_PORT%" -u "%DB_USER%" -e "SELECT 1;" >nul
@@ -104,11 +105,22 @@ if errorlevel 1 goto :failed
 if errorlevel 1 goto :failed
 "%MYSQL_EXE%" --default-character-set=utf8mb4 -h "%DB_HOST%" -P "%DB_PORT%" -u "%DB_USER%" worldcup --execute="SOURCE data/player_name_zh.sql"
 if errorlevel 1 goto :failed
+if exist "data\work_seeds" (
+    for /r "data\work_seeds" %%F in (*.sql) do (
+        echo [INFO] Import work seed: %%~nxF
+        "%MYSQL_EXE%" --default-character-set=utf8mb4 -h "%DB_HOST%" -P "%DB_PORT%" -u "%DB_USER%" worldcup < "%%~fF"
+        if errorlevel 1 goto :failed
+        set /a WORK_SEED_COUNT+=1
+    )
+)
+echo [INFO] Work seed files imported: %WORK_SEED_COUNT%
 
 echo [6/7] Write local database config and run checks
 "%PHP_EXE%" tools/apply-db-config.php
 if errorlevel 1 goto :failed
 "%MYSQL_EXE%" --default-character-set=utf8mb4 -h "%DB_HOST%" -P "%DB_PORT%" -u "%DB_USER%" --execute="SOURCE data/check.sql"
+if errorlevel 1 goto :failed
+"%PHP_EXE%" tools/check-work-files.php
 if errorlevel 1 goto :failed
 
 echo [7/7] Start frontend and backend servers
