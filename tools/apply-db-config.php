@@ -1,7 +1,7 @@
 <?php
 /**
  * Team: 国足世界杯夺冠队
- * Coding by 李佳婕 2413745, 20261122
+ * Coding by 李佳婕 2413745, 20261129
  * 模块:部署文档 —— 根据环境变量生成 Yii 本地数据库配置。
  */
 
@@ -56,9 +56,19 @@ if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)
 }
 
 $temporary = $target . '.tmp-' . bin2hex(random_bytes(4));
-if (file_put_contents($temporary, $content, LOCK_EX) === false || !rename($temporary, $target)) {
+if (file_put_contents($temporary, $content, LOCK_EX) === false) {
     @unlink($temporary);
     fwrite(STDERR, "Unable to write common/config/main-local.php.\n");
+    exit(3);
+}
+if (is_file($target) && !@unlink($target)) {
+    @unlink($temporary);
+    fwrite(STDERR, "Unable to replace common/config/main-local.php.\n");
+    exit(3);
+}
+if (!@rename($temporary, $target)) {
+    @unlink($temporary);
+    fwrite(STDERR, "Unable to save common/config/main-local.php.\n");
     exit(3);
 }
 
