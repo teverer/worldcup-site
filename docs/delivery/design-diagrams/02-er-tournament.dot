@@ -1,0 +1,16 @@
+digraph G {
+graph [bgcolor="transparent", pad="0.14", nodesep="0.28", ranksep="0.48", fontname="Microsoft YaHei"];
+node [shape=box, style="rounded,filled", color="#aac6ba", fillcolor="#edf5f1", fontcolor="#19362e", fontname="Microsoft YaHei", fontsize=15, margin="0.16,0.11"];
+edge [color="#557b6e", fontcolor="#3d5c52", fontname="Microsoft YaHei", fontsize=12, arrowsize=0.68];
+rankdir=LR; nodesep=0.52; ranksep=0.96;
+ node[shape=box, style=filled];
+ tournament[label="tournament\nPK id · UK year"]; team[label="team\nPK id · UK name/code"]; player[label="player\nPK id · name/name_zh"];
+ entry[label="tournament_team\nFK tournament_id, team_id"]; squad[label="squad\nFK tournament_id, team_id, player_id"];
+ game[label="game\nFK tournament_id,\nhome_team_id, away_team_id"]; goal[label="goal\nFK game_id, team_id,\nplayer_id, assist_player_id"];
+ {rank=same; tournament; team; player}
+ {rank=same; entry; squad; game}
+ entry -> tournament; entry -> team;
+ squad -> tournament; squad -> team; squad -> player;
+ game -> tournament; game -> team [label="主队 / 客队"];
+ goal -> game; goal -> team [label="归属方"]; goal -> player [label="进球 / 助攻"];
+}

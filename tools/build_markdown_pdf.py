@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+from html import escape
 import subprocess
 import sys
 import tempfile
@@ -46,13 +47,61 @@ blockquote {
 }
 ul, ol { padding-left: 6mm; margin: 0 0 3mm; }
 hr { border: none; border-top: 1px solid #ccc; margin: 5mm 0; }
+img { display: block; max-width: 100%; height: auto; margin: 2mm auto 0; }
+.page-break { display: none; }
+.page-break + h2 { break-before: page; }
+.caption { text-align: center; color: #50645d; font-size: 9pt; margin: 0 0 4mm; }
+.edition { color: #275b4b; font-size: 10pt; font-weight: bold; margin: 0 0 3mm; }
+
+@page design {
+  size: A4;
+  margin: 16mm 17mm 18mm;
+  @bottom-left { content: "世界杯40年概展  /  设计文档"; color: #50645d; font-size: 8pt; }
+  @bottom-right { content: counter(page) " / " counter(pages); color: #50645d; font: 8pt Consolas; }
+}
+body:has(.edition) {
+  page: design;
+  font-size: 10.5pt;
+  line-height: 1.58;
+  color: #1d2925;
+  print-color-adjust: exact;
+}
+body:has(.edition) h1 { text-align: left; font-size: 22pt; margin: 0 0 4mm; }
+body:has(.edition) h2 { color: #193d32; margin: 6mm 0 3mm; border-color: #397960; }
+body:has(.edition) h2:first-child, .page-break + h2 { margin-top: 0; }
+body:has(.edition) h3 { font-size: 12pt; margin: 5mm 0 2mm; }
+body:has(.edition) table { font-size: 9pt; margin: 2mm 0 3mm; }
+body:has(.edition) th, body:has(.edition) td {
+  border-color: #d0dcd6;
+  padding: 1.15mm 1.7mm;
+  line-height: 1.35;
+}
+body:has(.edition) th { background: #e7f1ec; color: #193d32; text-align: left; }
+body:has(.edition) tbody tr:nth-child(even) { background: #f5f8f6; }
+body:has(.edition) table:has(th:nth-child(5)) { table-layout: fixed; }
+body:has(.edition) table:has(th:nth-child(5)) th:nth-child(1) { width: 21%; }
+body:has(.edition) table:has(th:nth-child(5)) th:nth-child(2) { width: 17%; }
+body:has(.edition) table:has(th:nth-child(5)) th:nth-child(3) { width: 6%; }
+body:has(.edition) table:has(th:nth-child(5)) th:nth-child(4) { width: 19%; }
+body:has(.edition) table:has(th:nth-child(5)) td {
+  padding: 0.83mm 1.6mm;
+  line-height: 1.25;
+}
+.flow-start ~ h3:has(+ p img) { margin-top: 3mm; }
+img[src*="-read.svg"], img[src*="-edit.svg"], img[src*="-comment.svg"], img[src*="-download.svg"] {
+  max-height: 25mm;
+  margin-top: 0;
+}
+p:has(> img) { margin-bottom: 0; }
+body:has(.edition) code { background: transparent; padding: 0; word-break: break-word; }
+body:has(.edition) li { margin: 0 0 2mm; }
 """
 
 BROWSERS = [
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
 
 
@@ -78,9 +127,10 @@ def main() -> int:
         text,
         extensions=["tables", "fenced_code", "sane_lists"],
     )
+    base_url = escape(source.parent.as_uri() + "/", quote=True)
     html = (
         "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
-        f"<title>{source.stem}</title><style>{CSS}</style></head>"
+        f'<base href="{base_url}"><title>{escape(source.stem)}</title><style>{CSS}</style></head>'
         f"<body>{body}</body></html>"
     )
 
@@ -90,11 +140,12 @@ def main() -> int:
     html_path.write_text(html, encoding="utf-8")
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="wc-pdf-") as profile:
+    with tempfile.TemporaryDirectory(prefix="wc-pdf-", ignore_cleanup_errors=True) as profile:
         command = [
             find_browser(),
-            "--headless=new",
+            "--headless",
             "--disable-gpu",
+            "--disable-extensions",
             "--no-first-run",
             "--no-default-browser-check",
             f"--user-data-dir={profile}",

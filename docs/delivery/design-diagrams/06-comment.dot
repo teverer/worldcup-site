@@ -1,0 +1,7 @@
+digraph G {
+rankdir=LR;
+graph [bgcolor="transparent",pad="0.12",nodesep="0.24",ranksep="0.30"];
+node [shape=box,style="rounded,filled",color="#aac6ba", fillcolor="#edf5f1", fontcolor="#19362e",fontname="Microsoft YaHei",fontsize=14,margin="0.10,0.07"];
+edge [color="#557b6e",fontcolor="#3d5c52",fontname="Microsoft YaHei",fontsize=11,arrowsize=0.68];
+start[label="登录后提交\n留言或回复"]; valid[shape=diamond,label="目标与内容有效？\n回复属于同一目标？"]; save[label="保存 comment"]; done[label="刷新留言区"]; fail[label="提示校验错误",fillcolor="#fff2d9"]; start -> valid; valid -> save [label="是"]; valid -> fail [label="否"]; save -> done;
+}

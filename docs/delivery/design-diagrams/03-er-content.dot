@@ -1,0 +1,15 @@
+digraph G {
+graph [bgcolor="transparent", pad="0.14", nodesep="0.28", ranksep="0.48", fontname="Microsoft YaHei"];
+node [shape=box, style="rounded,filled", color="#aac6ba", fillcolor="#edf5f1", fontcolor="#19362e", fontname="Microsoft YaHei", fontsize=15, margin="0.16,0.11"];
+edge [color="#557b6e", fontcolor="#3d5c52", fontname="Microsoft YaHei", fontsize=12, arrowsize=0.68];
+rankdir=LR; nodesep=0.45; ranksep=0.65;
+ node[shape=box,style=filled];
+ u[label="user\nPK id · UK username"]; c[label="comment\nFK user_id, parent_id\ntarget_type + target_id"]; l[label="comment_like\nFK comment_id, user_id"];
+ n[label="news\nPK id · status, publish_time"]; t[label="team_info\nPK id 固定为 1"]; m[label="member\nPK id · UK student_id"]; w[label="work\nPK id · file_path"];
+ target[label="届次 / 全站 / 历史业务实体",shape=box,style="rounded,dashed,filled",fillcolor="#ffffff"];
+ disk[label="data/team 或 data/personal",shape=box,style="rounded,dashed,filled",fillcolor="#ffffff"];
+ l -> u; l -> c; c -> u; c -> c [label="回复"]; c -> n [style=dashed,label="历史关联"]; c -> target [style=dashed,label="应用校验"];
+ w -> disk [style=dashed,label="磁盘相对路径"];
+ {rank=same; l; t; m; w} {rank=same; u; target; n; disk}
+ t -> m [style=invis]; m -> w [style=invis]; u -> target [style=invis];
+}
