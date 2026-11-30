@@ -144,8 +144,8 @@ function connect(array $settings, $includeDatabase)
 /**
  * 检查数据库版本。
  *
- * MySQL 8.0.16+ 是课程验证过的目标环境；MariaDB 10.4+（XAMPP 常见）也允许运行，
- * 但会通过返回的警告提示未按 MySQL 8 验证。
+ * MySQL 8.0.16+ 和 MariaDB 10.4+（XAMPP 常见）都受支持；
+ * 课程环境已在 MySQL 8.0.45 与 MariaDB 10.4.34 上跑通。
  *
  * @return string|null 需要提示用户的警告
  */
@@ -159,7 +159,7 @@ function assertMysqlVersion(PDO $server)
         if ($mariadbVersion === '' || version_compare($mariadbVersion, '10.4.0', '<')) {
             throw new RuntimeException("MariaDB 10.4 or newer is required; server version: {$version}");
         }
-        return "MariaDB detected ({$version}); continuing, but MySQL 8.0.16+ is the tested target.";
+        return null;
     }
     if (!preg_match('/^(\d+\.\d+\.\d+)/', $version, $matches)
         || version_compare($matches[1], '8.0.16', '<')) {
@@ -329,6 +329,9 @@ function readTables(PDO $database)
 
 function respond(array $payload, $exitCode = 0)
 {
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    // Keep the JSON ASCII-only. PowerShell 5.1 decodes native process output with
+    // the console code page; raw UTF-8 Chinese can swallow the closing quote and
+    // make the deployment script report "Unable to parse database helper output".
+    echo json_encode($payload, JSON_UNESCAPED_SLASHES) . PHP_EOL;
     exit($exitCode);
 }

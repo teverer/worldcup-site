@@ -24,6 +24,10 @@ $StatePath = Join-Path $StateDirectory 'servers.json'
 $DatabaseHelper = Join-Path $ProjectRoot 'tools\deploy-database.php'
 $DbPasswordWasProvided = $PSBoundParameters.ContainsKey('DbPassword')
 $DbHostWasProvided = $PSBoundParameters.ContainsKey('DbHost')
+$DbPortWasProvided = $PSBoundParameters.ContainsKey('DbPort')
+$DbNameWasProvided = $PSBoundParameters.ContainsKey('DbName')
+$DbUserWasProvided = $PSBoundParameters.ContainsKey('DbUser')
+$script:LoadIntl = $false
 
 function Write-Step([string]$Message) {
     Write-Host "`n==> $Message" -ForegroundColor Cyan
@@ -54,6 +58,30 @@ function Add-PathCandidate($List, [string]$Path) {
         if (-not $List.Contains($resolved)) {
             $List.Add($resolved)
         }
+    }
+}
+
+function Add-DiscoveredPhpCandidates($List) {
+    $patterns = New-Object 'System.Collections.Generic.List[string]'
+
+    foreach ($drive in @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        $root = $drive.Root
+        $patterns.Add((Join-Path $root 'xampp\php\php.exe'))
+        $patterns.Add((Join-Path $root 'phpstudy_pro\Extensions\php\php*\php.exe'))
+        $patterns.Add((Join-Path $root 'wamp64\bin\php\php*\php.exe'))
+        $patterns.Add((Join-Path $root 'laragon\bin\php\php*\php.exe'))
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles)) {
+        $patterns.Add((Join-Path $env:ProgramFiles 'xampp\php\php.exe'))
+    }
+    if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)})) {
+        $patterns.Add((Join-Path ${env:ProgramFiles(x86)} 'xampp\php\php.exe'))
+    }
+
+    foreach ($pattern in $patterns) {
+        Get-Item -Path $pattern -ErrorAction SilentlyContinue |
+            ForEach-Object { Add-PathCandidate $List $_.FullName }
     }
 }
 
@@ -100,6 +128,8 @@ function Find-PhpExecutable {
         Add-PathCandidate $candidates $_.Source
     }
 
+    Add-DiscoveredPhpCandidates $candidates
+
     $compatible = foreach ($candidate in $candidates) {
         $version = Get-PhpVersion $candidate
         if ($null -ne $version -and $version -ge [version]'8.2.0') {
@@ -145,7 +175,41 @@ function Get-PhpExtensionStatus([string]$Php) {
     return (($json | ForEach-Object { [string]$_ }) -join '') | ConvertFrom-Json
 }
 
-function Assert-PhpEnvironment([string]$Php) {
+function Test-IntlLoadable([string]$Php) {
+    try {
+        $result = ((& $Php -d extension=intl -r "echo extension_loaded('intl') ? '1' : '0';" 2>$null) |
+            ForEach-Object { [string]$_ }) -join ''
+        return ($result.Trim() -eq '1')
+    } catch {
+        return $false
+    }
+}
+
+function Show-IntlRemediation([string]$Php) {
+    $ini = ((& $Php -r "echo php_ini_loaded_file();" 2>$null) | ForEach-Object { [string]$_ }) -join ''
+    $ini = $ini.Trim()
+    if ($ini -ne '' -and (Test-Path -LiteralPath $ini -PathType Leaf)) {
+        $match = Select-String -Path $ini -Pattern '^\s*;?\s*extension\s*=\s*.*intl' -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($null -ne $match) {
+            Write-Host ("  File: {0}" -f $ini)
+            Write-Host ("  Line {0}: {1}" -f $match.LineNumber, $match.Line.Trim())
+            Write-Host '  Change it to "extension=intl" (remove the leading semicolon), save, and reopen the terminal.'
+        } else {
+            Write-Host ("  Add 'extension=intl' to {0}." -f $ini)
+        }
+    } else {
+        Write-Host '  php.ini was not found. Add "extension=intl" (or "extension=php_intl.dll") to your PHP configuration.'
+    }
+
+    $extDir = ((& $Php -r "echo ini_get('extension_dir');" 2>$null) | ForEach-Object { [string]$_ }) -join ''
+    $extDir = $extDir.Trim()
+    if ($extDir -ne '' -and (Test-Path -LiteralPath (Join-Path $extDir 'php_intl.dll') -PathType Leaf)) {
+        Write-Host ("  php_intl.dll is present in {0}; the extension only needs to be enabled." -f $extDir)
+    }
+}
+
+function Assert-PhpEnvironment([string]$Php, [switch]$PromptForIntl) {
     $versionText = ((& $Php -r 'echo PHP_VERSION;' 2>$null) | ForEach-Object { [string]$_ }) -join ''
     $versionIdRaw = ((& $Php -r 'echo PHP_VERSION_ID;' 2>$null) | ForEach-Object { [string]$_ }) -join ''
     if ($versionText -match '(?i)(alpha|beta|rc|dev|snapshot)') {
@@ -153,6 +217,9 @@ function Assert-PhpEnvironment([string]$Php) {
     }
     if (-not ($versionIdRaw -match '^\d+$') -or [int]$versionIdRaw -lt 80200) {
         throw "PHP 8.2 or newer is required. Found: $versionText"
+    }
+    if ([int]$versionIdRaw -ge 80400) {
+        Write-Warn ("PHP {0} is newer than the tested PHP 8.2. Yii 2.0.32 may emit deprecation warnings; PHP 8.2 is recommended." -f $versionText)
     }
 
     $extensions = Get-PhpExtensionStatus $Php
@@ -162,6 +229,32 @@ function Assert-PhpEnvironment([string]$Php) {
             $missing += $name
         }
     }
+
+    if ($missing -contains 'intl') {
+        if (Test-IntlLoadable $Php) {
+            if ($PromptForIntl) {
+                if ($NonInteractive) {
+                    $script:LoadIntl = $true
+                    Write-Warn 'PHP intl is not enabled in php.ini; it will be loaded with -d extension=intl for the built-in servers.'
+                } else {
+                    Write-Warn 'PHP intl is not enabled in php.ini.'
+                    Write-Host '  The deployment launcher can load it for this session only; it does not modify php.ini.'
+                    $answer = Read-Host 'Load intl temporarily and continue? [Y/n]'
+                    if ($answer -match '^[Nn]') {
+                        Show-IntlRemediation $Php
+                        throw 'intl was not enabled; deployment stopped.'
+                    }
+                    $script:LoadIntl = $true
+                }
+            } else {
+                Write-Warn 'PHP intl is not enabled in php.ini, but it can be loaded temporarily during deploy.bat auto/start.'
+            }
+            $missing = @($missing | Where-Object { $_ -ne 'intl' })
+        } else {
+            Show-IntlRemediation $Php
+        }
+    }
+
     if ($missing.Count -gt 0) {
         throw ('Missing PHP extension(s): ' + ($missing -join ', '))
     }
@@ -180,7 +273,7 @@ function Assert-PhpEnvironment([string]$Php) {
             $limitParts[0], $limitParts[1])
     }
 
-    Write-Ok "PHP $versionText; upload_max_filesize=$($limitParts[0]); post_max_size=$($limitParts[1])"
+    Write-Ok "PHP $versionText ($Php); upload_max_filesize=$($limitParts[0]); post_max_size=$($limitParts[1])"
 }
 
 function Ensure-Vendor {
@@ -288,15 +381,20 @@ function Ensure-YiiInitialized([string]$Php) {
     }
 
     Write-Step 'Generating missing Yii local files without overwriting existing ones'
+    $initOutput = $null
     Push-Location $ProjectRoot
     try {
-        & $Php init --env=Development --overwrite=n
+        $initOutput = & $Php init --env=Development --overwrite=n 2>&1
         if ($LASTEXITCODE -ne 0) {
+            foreach ($line in $initOutput) {
+                Write-Host ([string]$line)
+            }
             throw 'Yii initialization failed.'
         }
     } finally {
         Pop-Location
     }
+    Write-Ok 'Yii local files are initialized'
 }
 
 function Set-DatabaseEnvironment([hashtable]$Settings) {
@@ -341,7 +439,7 @@ function Invoke-DatabaseHelper([string]$Php, [string]$Action, [switch]$Reset) {
     return $data
 }
 
-function Read-DatabasePassword {
+function Read-DatabasePassword([string]$Prompt = 'MySQL password') {
     if ($DbPasswordWasProvided) {
         return $DbPassword
     }
@@ -352,7 +450,7 @@ function Read-DatabasePassword {
         throw 'Database password is required. Set WC_DB_PASSWORD or pass -DbPassword.'
     }
 
-    $secure = Read-Host 'MySQL password' -AsSecureString
+    $secure = Read-Host $Prompt -AsSecureString
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     try {
         return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
@@ -361,37 +459,90 @@ function Read-DatabasePassword {
     }
 }
 
-function Read-ValueOrDefault([string]$Label, [string]$Current, [string]$DefaultValue) {
-    if (-not [string]::IsNullOrWhiteSpace($Current)) {
-        return $Current
+function Read-DatabaseTextField([string]$Label, [string]$DefaultValue, [string]$Pattern, [string]$InvalidMessage) {
+    while ($true) {
+        $entered = Read-Host "$Label [$DefaultValue]"
+        if ([string]::IsNullOrWhiteSpace($entered)) {
+            $entered = $DefaultValue
+        }
+        $entered = $entered.Trim()
+        if ($entered -match $Pattern) {
+            return $entered
+        }
+        Write-Warn $InvalidMessage
     }
-    $entered = Read-Host "$Label [$DefaultValue]"
-    if ([string]::IsNullOrWhiteSpace($entered)) {
-        return $DefaultValue
-    }
-    return $entered.Trim()
 }
 
-function Read-DatabaseSettings {
+function Read-DatabasePort([int]$DefaultPort) {
+    while ($true) {
+        $entered = Read-Host "MySQL port [$DefaultPort]"
+        if ([string]::IsNullOrWhiteSpace($entered)) {
+            return $DefaultPort
+        }
+        $entered = $entered.Trim()
+        if ($entered -match '^\d{1,5}$') {
+            $port = [int]$entered
+            if ($port -ge 1 -and $port -le 65535) {
+                return $port
+            }
+        }
+        Write-Warn 'Port must be a number between 1 and 65535.'
+    }
+}
+
+function Read-DatabaseSettings([hashtable]$Defaults = $null) {
+    $defaultHost = if ($DbHostWasProvided -and -not [string]::IsNullOrWhiteSpace($DbHost)) { $DbHost } else { 'localhost' }
+    $defaultPort = if ($DbPortWasProvided) { [int]$DbPort } else { 3306 }
+    $defaultName = if ($DbNameWasProvided -and -not [string]::IsNullOrWhiteSpace($DbName)) { $DbName } else { 'worldcup' }
+    $defaultUser = if ($DbUserWasProvided -and -not [string]::IsNullOrWhiteSpace($DbUser)) { $DbUser } else { 'root' }
+    $defaultPassword = ''
+    $detected = $false
+
+    if ($null -ne $Defaults) {
+        if (-not $DbHostWasProvided -and -not [string]::IsNullOrWhiteSpace([string]$Defaults.host)) { $defaultHost = [string]$Defaults.host }
+        if (-not $DbPortWasProvided -and $null -ne $Defaults.port -and [int]$Defaults.port -gt 0) { $defaultPort = [int]$Defaults.port }
+        if (-not $DbNameWasProvided -and -not [string]::IsNullOrWhiteSpace([string]$Defaults.database)) { $defaultName = [string]$Defaults.database }
+        if (-not $DbUserWasProvided -and -not [string]::IsNullOrWhiteSpace([string]$Defaults.username)) { $defaultUser = [string]$Defaults.username }
+        if ($null -ne $Defaults.password) { $defaultPassword = [string]$Defaults.password }
+        $detected = [bool]$Defaults.detected
+    }
+
     if ($NonInteractive) {
-        $hostValue = if ([string]::IsNullOrWhiteSpace($DbHost)) { 'localhost' } else { $DbHost }
-        $nameValue = if ([string]::IsNullOrWhiteSpace($DbName)) { 'worldcup' } else { $DbName }
-        $userValue = if ([string]::IsNullOrWhiteSpace($DbUser)) { 'root' } else { $DbUser }
+        $hostValue = $defaultHost
+        $portValue = [int]$defaultPort
+        $nameValue = $defaultName
+        $userValue = $defaultUser
+        if ($DbPasswordWasProvided) {
+            $passwordValue = $DbPassword
+        } elseif ($null -ne $env:WC_DB_PASSWORD) {
+            $passwordValue = [string]$env:WC_DB_PASSWORD
+        } elseif ($detected) {
+            $passwordValue = $defaultPassword
+        } else {
+            throw 'Database password is required. Set WC_DB_PASSWORD or pass -DbPassword.'
+        }
     } else {
-        $hostValue = Read-ValueOrDefault 'MySQL host' $DbHost 'localhost'
-        $portDefault = [string]$DbPort
-        $portEntered = Read-ValueOrDefault 'MySQL port' '' $portDefault
-        $DbPort = [int]$portEntered
-        $nameValue = Read-ValueOrDefault 'Database name' $DbName 'worldcup'
-        $userValue = Read-ValueOrDefault 'MySQL user' $DbUser 'root'
+        $hostValue = if ($DbHostWasProvided -and -not [string]::IsNullOrWhiteSpace($DbHost)) { $DbHost } else {
+            Read-DatabaseTextField 'MySQL host' $defaultHost '^[A-Za-z0-9_.:-]+$' 'Host may only contain letters, numbers, dots, underscores, colons and dashes.'
+        }
+        $portValue = if ($DbPortWasProvided) { [int]$DbPort } else { Read-DatabasePort $defaultPort }
+        $nameValue = if ($DbNameWasProvided -and -not [string]::IsNullOrWhiteSpace($DbName)) { $DbName } else {
+            Read-DatabaseTextField 'Database name' $defaultName '^[A-Za-z0-9_]+$' 'Database name may only contain letters, numbers and underscores.'
+        }
+        $userValue = if ($DbUserWasProvided -and -not [string]::IsNullOrWhiteSpace($DbUser)) { $DbUser } else {
+            Read-DatabaseTextField 'MySQL user' $defaultUser '^[^\r\n]+$' 'User name cannot be empty or contain line breaks.'
+        }
+        $passwordPrompt = if ($detected -and $defaultPassword -eq '') { 'MySQL password (detected empty; press Enter)' } else { 'MySQL password' }
+        $passwordValue = Read-DatabasePassword $passwordPrompt
     }
 
     return @{
         host = $hostValue
-        port = [int]$DbPort
+        port = [int]$portValue
         database = $nameValue
         username = $userValue
-        password = Read-DatabasePassword
+        password = $passwordValue
+        detected = $detected
     }
 }
 
@@ -402,6 +553,10 @@ function Show-MysqlServices {
         foreach ($service in $services) {
             Write-Host ("  Service: {0} [{1}]" -f $service.Name, $service.Status)
         }
+        Write-Host '  Start the service (or the XAMPP MySQL/MariaDB module) and try again.'
+    } else {
+        Write-Host '  No MySQL/MariaDB Windows service was found.'
+        Write-Host '  If you use XAMPP, start MySQL/MariaDB from the XAMPP Control Panel and try again.'
     }
 }
 
@@ -463,22 +618,167 @@ function Check-WorkFiles([string]$Php) {
     }
 }
 
+function Test-DefaultDatabaseConfig([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return $false
+    }
+    try {
+        $text = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop
+    } catch {
+        return $false
+    }
+    return ($text -match 'dbname=yii2advanced')
+}
+
+function Find-DetectedDatabase([string]$Php) {
+    $ports = @($DbPort, 3306) | Select-Object -Unique
+    foreach ($port in $ports) {
+        foreach ($hostName in @('localhost', '127.0.0.1')) {
+            $candidate = @{
+                host = $hostName
+                port = [int]$port
+                database = $DbName
+                username = 'root'
+                password = ''
+                detected = $true
+            }
+            try {
+                Set-DatabaseEnvironment $candidate
+                $status = Invoke-DatabaseHelper $Php 'status'
+                return [pscustomobject]@{
+                    Settings = $candidate
+                    Status = $status
+                }
+            } catch {
+                # Try the next candidate.
+            }
+        }
+    }
+    return $null
+}
+
+function Connect-WithRetry([string]$Php, [hashtable]$Settings) {
+    $attempt = 0
+    while ($true) {
+        $attempt++
+        try {
+            $status = Test-DatabaseSettings $Php $Settings
+            return [pscustomobject]@{
+                Settings = $Settings
+                Status = $status
+            }
+        } catch {
+            Write-Fail $_.Exception.Message
+            if ($NonInteractive) {
+                throw
+            }
+            if ($attempt -ge 5) {
+                throw 'Database connection failed after 5 attempts.'
+            }
+            $answer = Read-Host 'Re-enter database settings? [Y/n]'
+            if ($answer -match '^[Nn]') {
+                throw
+            }
+            $Settings = Read-DatabaseSettings $Settings
+        }
+    }
+}
+
+function Show-InstallSummary([hashtable]$Settings, $Status, [string]$Action) {
+    Write-Step 'Installation summary'
+    Write-Host ("  Database : {0}@{1}:{2}/{3}" -f $Settings.username, $Settings.host, $Settings.port, $Settings.database)
+    if ($null -ne $Status -and -not [string]::IsNullOrWhiteSpace([string]$Status.serverVersion)) {
+        Write-Host ("  Server   : {0}" -f $Status.serverVersion)
+    }
+    Write-Host ("  Action   : {0}" -f $Action)
+    Write-Host ("  Frontend : http://localhost:{0}/ (auto-shift if busy)" -f $FrontendPort)
+    Write-Host ("  Backend  : http://localhost:{0}/site/login (auto-shift if busy)" -f $BackendPort)
+    Write-Host '  Accounts : admin / admin123, demo / admin123 (course demo only)'
+    Write-Host '  Data     : 1986-2026 World Cup data, 2026 squads, Chinese player names, demo news/comments, work seeds'
+    Write-Host ("  Logs     : {0}" -f $StateDirectory)
+}
+
+function Resolve-IncompleteDatabase([string]$Php, [hashtable]$Settings, $Status) {
+    $missing = @($Status.missingTables) -join ', '
+    Write-Warn ("Database '{0}' already has {1} table(s), but it is not this project's schema. Missing: {2}" -f `
+        $Settings.database, $Status.tableCount, $missing)
+    Write-Host '  Enter a different database name. Host, port and user stay unchanged.'
+
+    $password = if ($null -ne $Settings.password) { [string]$Settings.password } else { $null }
+    for ($attempt = 1; $attempt -le 5; $attempt++) {
+        $entered = Read-Host 'New database name (or press Enter to quit)'
+        if ([string]::IsNullOrWhiteSpace($entered)) {
+            throw 'Installation cancelled.'
+        }
+        $entered = $entered.Trim()
+        if ($entered -notmatch '^[A-Za-z0-9_]+$') {
+            Write-Warn 'Database name may only contain letters, numbers and underscores.'
+            continue
+        }
+        if ($entered -eq [string]$Settings.database) {
+            Write-Warn 'Please choose a database name different from the current one.'
+            continue
+        }
+        if ($null -eq $password) {
+            $password = Read-DatabasePassword
+        }
+        $newSettings = @{
+            host = [string]$Settings.host
+            port = [int]$Settings.port
+            database = $entered
+            username = [string]$Settings.username
+            password = $password
+            detected = $false
+        }
+        try {
+            $newStatus = Test-DatabaseSettings $Php $newSettings
+        } catch {
+            Write-Fail $_.Exception.Message
+            $password = $null
+            continue
+        }
+        if ([int]$newStatus.tableCount -gt 0 -and -not [bool]$newStatus.schemaReady) {
+            Write-Warn ("Database '{0}' also has {1} table(s) but is not this project's schema." -f `
+                $entered, $newStatus.tableCount)
+            continue
+        }
+        return [pscustomobject]@{
+            Settings = $newSettings
+            Status = $newStatus
+        }
+    }
+    throw 'No usable database name was entered.'
+}
+
 function Prepare-Database([string]$Php, [string]$Operation) {
     $configPath = Join-Path $ProjectRoot 'common\config\main-local.php'
     $hasConfig = Test-Path -LiteralPath $configPath -PathType Leaf
-    $explicitSettings = $DbHostWasProvided -or $DbPasswordWasProvided `
+    $isTemplateConfig = $hasConfig -and (Test-DefaultDatabaseConfig $configPath)
+    $explicitSettings = $DbHostWasProvided -or $DbPasswordWasProvided -or $DbPortWasProvided `
+        -or $DbNameWasProvided -or $DbUserWasProvided `
         -or $null -ne $env:WC_DB_HOST -or $null -ne $env:WC_DB_USER
 
     $usingEnvironment = $false
     $status = $null
+    $settings = $null
 
-    if ($explicitSettings -or -not $hasConfig) {
+    if ($explicitSettings) {
         $settings = Read-DatabaseSettings
-        $status = Test-DatabaseSettings $Php $settings
+        $result = Connect-WithRetry $Php $settings
+        $settings = $result.Settings
+        $status = $result.Status
         $usingEnvironment = $true
-    } else {
+    } elseif ($hasConfig -and -not $isTemplateConfig) {
         try {
             $status = Invoke-DatabaseHelper $Php 'status'
+            $settings = @{
+                host = [string]$status.host
+                port = [int]$status.port
+                database = [string]$status.database
+                username = [string]$status.username
+                password = $null
+                detected = $false
+            }
         } catch {
             if ($NonInteractive) {
                 Show-MysqlServices
@@ -490,9 +790,31 @@ function Prepare-Database([string]$Php, [string]$Operation) {
                 throw
             }
             $settings = Read-DatabaseSettings
-            $status = Test-DatabaseSettings $Php $settings
+            $result = Connect-WithRetry $Php $settings
+            $settings = $result.Settings
+            $status = $result.Status
             $usingEnvironment = $true
         }
+    } else {
+        if ($isTemplateConfig) {
+            Write-Warn 'Ignoring the Yii template database configuration (yii2advanced); it is not a configured project database.'
+        }
+        $detected = Find-DetectedDatabase $Php
+        $detectedSettings = if ($null -ne $detected) { $detected.Settings } else { $null }
+        if ($null -ne $detected) {
+            Write-Ok ("Detected local MySQL/MariaDB at {0}:{1} (user root, empty password)." -f `
+                $detected.Settings.host, $detected.Settings.port)
+            if (-not $NonInteractive) {
+                Write-Host '  Press Enter to accept the detected defaults, or type your own values. The database name can be changed.'
+            }
+        } elseif (-not $NonInteractive) {
+            Write-Warn 'No local MySQL/MariaDB with root and an empty password was detected. Please enter the connection settings.'
+        }
+        $settings = Read-DatabaseSettings $detectedSettings
+        $result = Connect-WithRetry $Php $settings
+        $settings = $result.Settings
+        $status = $result.Status
+        $usingEnvironment = $true
     }
 
     if ([string]$status.username -eq 'root') {
@@ -503,12 +825,25 @@ function Prepare-Database([string]$Php, [string]$Operation) {
         return $status
     }
 
-    if ($Operation -eq 'reset') {
+    if ($Operation -ne 'reset' -and [bool]$status.databaseExists -and [int]$status.tableCount -gt 0 -and -not [bool]$status.schemaReady) {
+        if ($NonInteractive) {
+            throw ("Database '{0}' already has {1} table(s) but is not this project's schema. Choose another database name or run deploy.bat reset." -f `
+                $settings.database, $status.tableCount)
+        }
+        $result = Resolve-IncompleteDatabase $Php $settings $status
+        $settings = $result.Settings
+        $status = $result.Status
+        $usingEnvironment = $true
+    }
+
+    $isReset = $Operation -eq 'reset'
+    if ($isReset) {
         Write-Warn ("Reset target: {0}@{1}:{2}/{3}" -f `
             $status.username, $status.host, $status.port, $status.database)
         Write-Warn 'No automatic SQL backup is created. Back up important data before continuing.'
         $backupHint = Join-Path $StateDirectory ('before-reset-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.sql')
         Write-Host "Suggested backup file if you use mysqldump: $backupHint"
+        Show-InstallSummary $settings $status 'Drop and recreate project tables, then import all data'
         if (-not $ConfirmReset) {
             if ($NonInteractive) {
                 throw 'Reset requires -ConfirmReset in non-interactive mode.'
@@ -518,8 +853,24 @@ function Prepare-Database([string]$Php, [string]$Operation) {
                 throw 'Reset cancelled.'
             }
         }
+        Write-Step 'Resetting database and importing data (this may take 10-30 seconds)'
         $installStatus = Invoke-DatabaseHelper $Php 'install' -Reset
+    } elseif ([bool]$status.schemaReady -and [int]$status.tableCount -gt 0) {
+        Write-Ok ("Database '{0}' already contains this project's schema ({1} tables). Existing data will be kept." -f `
+            $settings.database, $status.tableCount)
+        Show-InstallSummary $settings $status 'Keep existing data and synchronize work seeds'
+        Write-Step 'Synchronizing work seeds'
+        $installStatus = Invoke-DatabaseHelper $Php 'install'
     } else {
+        Show-InstallSummary $settings $status 'Create database and import all data'
+        if (-not $NonInteractive) {
+            $answer = Read-Host 'Continue? [Y/n]'
+            if ($answer -match '^[Nn]') {
+                Write-Host 'Installation cancelled.'
+                exit 0
+            }
+        }
+        Write-Step 'Creating database and importing data (this may take 10-30 seconds)'
         $installStatus = Invoke-DatabaseHelper $Php 'install'
     }
 
@@ -527,8 +878,9 @@ function Prepare-Database([string]$Php, [string]$Operation) {
         Apply-DatabaseConfiguration $Php
     }
 
-    Write-Ok ("Database ready: {0} tables, {1} work record(s), {2} work seed file(s)" -f `
-        $installStatus.tableCount, $installStatus.workRecords, $installStatus.workSeedFiles)
+    Write-Ok ("Database ready: {0} tables, {1} work record(s), {2} work seed file(s) at {3}@{4}:{5}/{6}" -f `
+        $installStatus.tableCount, $installStatus.workRecords, $installStatus.workSeedFiles, `
+        $settings.username, $settings.host, $settings.port, $settings.database)
     Check-WorkFiles $Php
     return $installStatus
 }
@@ -732,23 +1084,24 @@ function Start-App([string]$Php) {
     Write-Step 'Starting frontend and backend'
     $frontend = $null
     $backend = $null
+    $serverArgs = @('-d', 'upload_max_filesize=20M', '-d', 'post_max_size=24M')
+    if ($script:LoadIntl) {
+        $serverArgs += @('-d', 'extension=intl')
+        Write-Warn 'intl is enabled only for these built-in servers. Enable ext/intl in php.ini for Apache or manual PHP usage.'
+    }
     try {
         $frontend = Start-Process -FilePath $Php `
-            -ArgumentList @(
-                '-d', 'upload_max_filesize=20M',
-                '-d', 'post_max_size=24M',
+            -ArgumentList ($serverArgs + @(
                 '-S', "localhost:$actualFrontendPort",
                 '-t', 'frontend/web'
-            ) `
+            )) `
             -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput $frontOutput -RedirectStandardError $frontError
         $backend = Start-Process -FilePath $Php `
-            -ArgumentList @(
-                '-d', 'upload_max_filesize=20M',
-                '-d', 'post_max_size=24M',
+            -ArgumentList ($serverArgs + @(
                 '-S', "localhost:$actualBackendPort",
                 '-t', 'backend/web'
-            ) `
+            )) `
             -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput $backOutput -RedirectStandardError $backError
     } catch {
@@ -805,7 +1158,10 @@ function Invoke-Doctor([string]$Php) {
     Ensure-WritableDirectories
 
     $configPath = Join-Path $ProjectRoot 'common\config\main-local.php'
-    if (Test-Path -LiteralPath $configPath -PathType Leaf) {
+    $hasConfig = Test-Path -LiteralPath $configPath -PathType Leaf
+    $isTemplateConfig = $hasConfig -and (Test-DefaultDatabaseConfig $configPath)
+
+    if ($hasConfig -and -not $isTemplateConfig) {
         try {
             $status = Invoke-DatabaseHelper $Php 'status'
             Write-Ok ("Database {0}; database {1}; {2} tables" -f `
@@ -813,13 +1169,27 @@ function Invoke-Doctor([string]$Php) {
             if ([string]$status.username -eq 'root') {
                 Write-Warn 'Database uses root; this is acceptable only for local coursework.'
             }
+            if (-not [bool]$status.schemaReady) {
+                Write-Warn 'Database schema is incomplete; deploy.bat auto will ask for another database name or use reset.'
+            }
             Check-WorkFiles $Php
         } catch {
             Show-MysqlServices
             throw "Database check failed: $($_.Exception.Message)"
         }
     } else {
-        Write-Warn 'Database is not configured yet; deploy.bat auto will prompt for connection details.'
+        if ($isTemplateConfig) {
+            Write-Warn 'Yii template database configuration found (yii2advanced); deploy.bat auto will ignore it and ask for real settings.'
+        }
+        Write-Warn 'Database is not configured yet; deploy.bat auto will ask for connection details.'
+        $detected = Find-DetectedDatabase $Php
+        if ($null -ne $detected) {
+            Write-Ok ("Detected local MySQL/MariaDB at {0}:{1} (user root, empty password)" -f `
+                $detected.Settings.host, $detected.Settings.port)
+        } else {
+            Write-Warn 'No local MySQL/MariaDB with root and an empty password was detected.'
+            Write-Host '  If you use XAMPP, start MySQL/MariaDB from the XAMPP Control Panel first.'
+        }
     }
 
     foreach ($port in @($FrontendPort, $BackendPort)) {
@@ -863,7 +1233,8 @@ try {
         exit 0
     }
 
-    Assert-PhpEnvironment $PhpPath
+    $promptForIntl = $normalized -in @('auto', 'start', 'reset')
+    Assert-PhpEnvironment $PhpPath -PromptForIntl:$promptForIntl
     Ensure-Vendor
     Assert-DeploymentFiles
     Ensure-WritableDirectories

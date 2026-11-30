@@ -7,7 +7,7 @@
 ## 技术栈
 
 - PHP 8.2
-- MySQL 8.0（MariaDB 10.4+ 也可运行）
+- MySQL 8.0.16+ / MariaDB 10.4+（XAMPP 自带的 MariaDB 10.4 已实测）
 - Yii2 advanced 2.0.32
 
 ## 目录结构
@@ -73,6 +73,14 @@ php -d upload_max_filesize=20M -d post_max_size=24M -S localhost:8081 -t backend
 ```powershell
 .\deploy.bat
 ```
+
+使用 XAMPP 时，先在 XAMPP 控制面板启动 MySQL/MariaDB，再双击 `deploy.bat`。首次运行会：
+
+- 自动查找 PATH、环境变量以及 XAMPP / phpStudy / WAMP / Laragon 常见目录中的 PHP 8.2+；
+- 如果 `intl` 未启用，询问是否只为本次启动临时加载（不修改 `php.ini`）；
+- 尝试用 `root` + 空密码连接本机数据库，并把检测结果作为默认值，**仍然询问**主机、端口、数据库名、用户和密码；数据库名可以改成任意名称；
+- 检测已有数据库：完整的项目库保留数据并只同步作业种子，不完整的库让用户换库名或退出；
+- 首次安装前显示安装汇总并确认，导入后检查前后台页面和错误日志。
 
 常用命令：
 
